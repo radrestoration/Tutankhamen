@@ -357,7 +357,7 @@ fill_rect:
         inc gy
         cmp ry1
         bne @row
-        ; fall through: redraw the cells
+        jmp render_px_box               ; redraw the cells
 
 .ifdef VIC20
 .include "render_vic.s"
