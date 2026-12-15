@@ -1,6 +1,6 @@
 # The Tombs of Tutankhamen - BBC Micro original and C64 port.   `make help` lists the targets.   (from rad-tools/templates/bbc2c64)
 #
-# src/   the C64 port (ca65 / ld65), built into build/c64;  put the BBC original, if you have its source, in bbc/ and read from it
+# src/   the C64 port (ca65 / ld65), built into build/c64;  the original listing is not kept: put it in bbc/TUTAN.bas for `make data` and the BBC reference disc
 # tools/ build tools and test helpers; the shared modules are stand-ins that find rad-tools (RAD_TOOLS in tools.cfg, or a tools/rad-tools folder beside the ports)
 # tests/ headless tests on rad-tools' C64 machine (no emulator)
 -include tools.cfg
@@ -26,7 +26,7 @@ D64 := $(B)/game.d64
 ZIP := $(B)/Tutankhamen-C64.zip
 OBJS := $(B)/main.o $(B)/timing.o
 
-.PHONY: all help c64 d64 zip run test clean vic20 run-vic20 vice
+.PHONY: all help c64 d64 zip run test clean vic20 run-vic20 vice data
 all: d64 vic20
 
 help:
@@ -45,11 +45,12 @@ c64: $(PRG)
 $(PRG): $(OBJS) src/c64.cfg
 	$(LD65) -C src/c64.cfg -m $(B)/game.map -Ln $(B)/game.lbl -o $@ $(OBJS)
 
-$(B)/data.inc: tools/make_data.py tools/rooms.py bbc/TUTAN.bas
-	@mkdir -p $(B)
-	$(PYTHON) -I tools/make_data.py $@
+# src/data.inc holds the game's tables; `make data` makes it again from the original listing, put in bbc/TUTAN.bas
+# (from https://www.bbcmicro.co.uk/game.php?id=486; not kept in this repository)
+data: tools/make_data.py tools/rooms.py bbc/TUTAN.bas
+	$(PYTHON) -I tools/make_data.py src/data.inc
 
-$(B)/main.o: src/main.s src/gfx.s src/snd.s src/c64.s src/c64.inc src/render_c64.s $(B)/data.inc
+$(B)/main.o: src/main.s src/gfx.s src/snd.s src/c64.s src/c64.inc src/render_c64.s src/data.inc
 	@mkdir -p $(B)
 	$(CA65) -g -I src -I $(B) -o $@ $<
 
@@ -68,10 +69,7 @@ VD64 := $(VB)/game.d64
 vic20: $(VD64)
 $(VPRG): $(VB)/main.o src/vic20.cfg
 	$(LD65) -C src/vic20.cfg -m $(VB)/game.map -Ln $(VB)/game.lbl -o $@ $(VB)/main.o
-$(VB)/data.inc: tools/make_data.py tools/rooms.py bbc/TUTAN.bas
-	@mkdir -p $(VB)
-	$(PYTHON) -I tools/make_data.py $@
-$(VB)/main.o: src/main.s src/gfx.s src/snd.s src/vic20.s src/vic20.inc src/render_vic.s $(VB)/data.inc
+$(VB)/main.o: src/main.s src/gfx.s src/snd.s src/vic20.s src/vic20.inc src/render_vic.s src/data.inc
 	@mkdir -p $(VB)
 	$(CA65) -g -D VIC20 -I src -I $(VB) -o $@ $<
 $(VD64): $(VPRG) tools/make_d64.py

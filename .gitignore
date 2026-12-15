@@ -8,3 +8,5 @@ __pycache__/
 upstream/
 *.ssd
 *.dsd
+# the original listing (https://www.bbcmicro.co.uk/game.php?id=486): put it here for `make data`, not redistributed
+bbc/

@@ -6,10 +6,10 @@ Working notes (what was decided and why, what is open).  User-facing text is in 
 
 | | |
 |---|---|
-| `src/` | `main.s` (the game, shared), `gfx.s`, `snd.s`; C64: `c64.s`, `c64.inc`, `c64.cfg`; VIC-20 (`-D VIC20`): `vic20.s`, `vic20.inc`, `render_vic.s`, `vic20.cfg` |
+| `src/` | `data.inc` (the game's tables, made from the listing by `make data`), `main.s` (the game, shared), `gfx.s`, `snd.s`; C64: `c64.s`, `c64.inc`, `c64.cfg`; VIC-20 (`-D VIC20`): `vic20.s`, `vic20.inc`, `render_vic.s`, `vic20.cfg` |
 | `tools/` | build tools; `d64.py`, `simc64.py` ... are stand-ins for rad-tools modules (`new-port.py` made them) |
 | `tests/` | headless tests on rad-tools' C64 machine |
-| `bbc/` | the BBC original (source or disassembly), the read-only reference the port follows |
+| `bbc/` | not kept: put the original listing there as `TUTAN.bas` (from https://www.bbcmicro.co.uk/game.php?id=486) for `make data` and the BBC reference disc |
 | `build/` | everything made (ignored) |
 
 Shared code: `rad-tools/common` (palette, pixel packing, sound numbers, screenshots, the test machines), `rad-tools/c64` (PAL / NTSC timing, SID driver, d64, loader).

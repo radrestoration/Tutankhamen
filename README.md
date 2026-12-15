@@ -93,4 +93,5 @@ rad-tools folder if it is not beside the ports.
     make zip      the C64 release zip
     make test     the headless checks in the 6502 simulator (no emulator)
     make vice     the headless checks in VICE (C64 and VIC-20)
+    make data     src/data.inc again from the original listing, put in bbc/TUTAN.bas
     make help
