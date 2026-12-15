@@ -119,6 +119,7 @@ lr:     .res 1
 rp:     .res 2
 ptime:  .res 3
 
+.import __BSS_RUN__, __BSS_SIZE__
 .segment "BSS"
 kgot:   .res 5                  ; K%(L,3)
 dshut:  .res 5                  ; D%(L,3)
@@ -136,6 +137,20 @@ start:
         ldx #$FF
         txs
         cld
+        ; BSS is not in the file: zero it (render_cell's marks start clear; a test run must not depend on what LOAD left there)
+        lda #<__BSS_RUN__
+        sta rp
+        lda #>__BSS_RUN__
+        sta rp+1
+        ldx #>(__BSS_SIZE__ + 255)
+        lda #0
+        tay
+:       sta (rp),y
+        iny
+        bne :-
+        inc rp+1
+        dex
+        bne :-
         jsr c64_timing_reset
         jsr c64_detect_ntsc
         ; the upper/lower case character set, from the character ROM

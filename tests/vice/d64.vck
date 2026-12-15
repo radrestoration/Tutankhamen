@@ -5,4 +5,5 @@ frames 300
 shot d64title
 press fire 5
 until loop build/c64/game.lbl
+frames 2
 shot d64room3
