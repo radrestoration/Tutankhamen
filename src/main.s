@@ -1020,6 +1020,18 @@ score:  clc
         bne :-
 :       lda #0
         sta lp
+        cpx #2                  ; six digits or more: 5-LEN is negative and LEFT$ gives all of "00000"
+        bcs @d
+        stx lq
+:       lda #'0'
+        ldx lp
+        ldy #25
+        jsr vdu_text
+        inc lp
+        lda lp
+        cmp #5
+        bne :-
+        ldx lq
 @d:     stx lq
         lda dig,x
         ora #'0'

@@ -1,0 +1,13 @@
+# Room 16, walk out to the right: PROCcongrats (score Z*8000 and the time bonus; a score of six digits gets the original's "00000" in front)
+boot build/c64/game.prg
+until start build/c64/game.lbl
+frames 300
+poke test_at build/c64/game.lbl 16 116 168
+press fire 5
+frames 160
+shot w1
+press right 40
+frames 100
+shot w2
+frames 400
+shot w3
