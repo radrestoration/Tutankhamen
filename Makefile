@@ -74,6 +74,10 @@ run: $(D64)
 test: $(PRG)
 	$(PYTHON) -I tests/test_smoke.py $(B)
 
+# VICE with no window: every script in tests/vice (title, room 3, a key, a crown, the boulder, deaths and GAME OVER, the .d64 boot)
+vice: $(D64)
+	@for t in tests/vice/*.vck; do $(PYTHON) $(RAD_TOOLS)/c64/vice_check.py $$t || exit 1; done
+
 # --- releases: rad-tools release.mk (make release, make publish TAG=vX.Y.Z, make check-release) ---
 RELEASE_NAME := Tutankhamen-C64
 RELEASE_ZIPS  = $(ZIP)

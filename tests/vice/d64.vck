@@ -1,0 +1,8 @@
+# The disc as a user gets it: VICE autostarts build/c64/game.d64 (LOAD"*",8,1 and RUN), the title, SPACE, room 3
+boot build/c64/game.d64
+until start build/c64/game.lbl
+frames 300
+shot d64title
+press fire 5
+until loop build/c64/game.lbl
+shot d64room3

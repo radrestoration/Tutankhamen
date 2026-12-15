@@ -1,0 +1,17 @@
+# Room 1, the man on the spider's ladder: the spider kills him, a life goes (vZ 3 -> 0), GAME OVER, SPACE back to the title
+boot build/c64/game.prg
+until start build/c64/game.lbl
+frames 300
+poke test_at build/c64/game.lbl 1 84 104
+press fire 5
+frames 150
+shot d1
+frames 250
+shot d2
+peek vZ build/c64/game.lbl 1
+frames 400
+shot d3
+peek vZ build/c64/game.lbl 1
+press fire 5
+frames 500
+shot d4

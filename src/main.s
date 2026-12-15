@@ -19,6 +19,8 @@ basic_end:
     .word 0
 .segment "CODE"
         jmp start               ; SYS 2061 lands here
+; tests only (tests/vice): a room and a place to start every life in, poked while the title waits; 0 = the game's own start
+test_at: .byte 0, 0, 0          ; P%, then the man's pixel column and row
 
 .include "gfx.s"
 .include "snd.s"
@@ -216,7 +218,7 @@ start:
         jsr title               ; 120
 game:   jsr setvars             ; 170
 life:   jsr reset               ; 190
-        lda vP
+enter:  lda vP
         jsr screen              ; 200
 loop:   jsr pace_wait
         jsr man                 ; 220
@@ -1103,7 +1105,14 @@ reset:  lda #3
         lda #2
         sta vG
         jsr man_start
-        ldx #15
+        lda test_at
+        beq :+
+        sta vP
+        lda test_at+1
+        sta mpx
+        lda test_at+2
+        sta mrow
+:       ldx #15
         lda #0
 :       sta rfall,x
         dex

@@ -1,0 +1,13 @@
+# Start in room 1 beside its key (tests only: test_at is poked while the title waits), walk right onto it: KEYS shows it, score 250
+boot build/c64/game.prg
+until start build/c64/game.lbl
+frames 300
+poke test_at build/c64/game.lbl 1 100 168
+press fire 5
+frames 150
+shot r1
+press right 30
+frames 10
+shot r1key
+peek kgot build/c64/game.lbl 5
+peek vS build/c64/game.lbl 3
