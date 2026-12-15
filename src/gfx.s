@@ -8,14 +8,6 @@
 ;
 ; SCENE layout: cell order like the bitmap.  Cell (c, r) is 16 bytes at SCENE + r*640 + c*16: 8 rows of 2 bytes, each byte two pixels (left one in the high nibble).
 
-SCENE   = $8000                 ; 25 * 40 * 16 = 16000 bytes, to $BE7F
-BITMAP  = $6000
-SCREEN  = $5C00
-COLRAM  = $D800
-FONT    = $C000                 ; the C64 character ROM's upper/lower case set, copied at start-up
-SPRMAN  = $5800                 ; sprite data blocks (VIC bank 1: pointer $60, $61)
-SPRSPI  = $5840
-
 .segment "ZEROPAGE"
 gx:     .res 1                  ; pixel column 0-159
 gy:     .res 1                  ; BBC pixel row 0-255 (0 = top)
@@ -37,23 +29,11 @@ rc:     .res 1                  ; render: cell column, cell row
 rr:     .res 1
 rsrc:   .res 2
 rdst:   .res 2
-rs1:    .res 1                  ; the cell's three colours (0 = free)
-rs2:    .res 1
-rs3:    .res 1
-rout:   .res 1
 tpair:  .res 4
 rx0:    .res 1                  ; render_box bounds (cells)
 rx1:    .res 1
 ry0:    .res 1
 ry1:    .res 1
-
-.segment "BSS"
-rbuf:   .res 16
-rmark:  .res 16
-rc0:    .res 16                 ; per logical colour: its code shifted for pixel 3, 2, 1, 0 of a byte
-rc2:    .res 16
-rc4:    .res 16
-rc6:    .res 16
 
 .segment "RODATA"
 hinib:  .repeat 256, i
@@ -84,8 +64,12 @@ pix_addr:
         lsr a
         tax
         lda gx
-        cmp #160
+        cmp #SCN_PX1
         bcs @off
+.if SCN_PX0 > 0
+        cmp #SCN_PX0
+        bcc @off
+.endif
         lsr a
         lsr a
         tay
@@ -290,6 +274,7 @@ vdu_text:
         ldx gy0                         ; text row Y is scene cell row Y-1, cells 2X and 2X+1
         dex
         bmi @out
+        TEXT_COLUMN                     ; (a platform's narrower screen moves or drops columns: gx0)
         stx rr
         lda gx0
         asl a
@@ -350,9 +335,7 @@ vdu_text:
         bne @row
         lda gdefer
         bne @out
-        jsr render_cell
-        inc rc
-        jmp render_cell
+        jmp render_text
 @out:   rts
 
 ; fill_rect: pixels rx0..rx1 x ry0..ry1 (inclusive) := gfg  (rect and text-window clears)
@@ -376,238 +359,8 @@ fill_rect:
         bne @row
         ; fall through: redraw the cells
 
-; render_px_box: redraw the cells over pixel columns rx0..rx1 and pixel rows ry0..ry1 (unless gdefer)
-render_px_box:
-        lda gdefer
-        bne @out
-        lda rx1
-        cmp #160
-        bcc :+
-        lda #159
-:       lsr a
-        lsr a
-        sta rx1
-        lda rx0
-        lsr a
-        lsr a
-        sta rx0
-        lda ry1
-        sec
-        sbc #8
-        bcc @out
-        cmp #200
-        bcc :+
-        lda #199
-:       lsr a
-        lsr a
-        lsr a
-        sta ry1
-        lda ry0
-        sec
-        sbc #8
-        bcs :+
-        lda #0
-:       lsr a
-        lsr a
-        lsr a
-        sta ry0
-        sta rr
-@r:     lda rx0
-        sta rc
-@c:     jsr render_cell
-        lda rc
-        inc rc
-        cmp rx1
-        bne @c
-        lda rr
-        inc rr
-        cmp ry1
-        bne @r
-@out:   rts
-
-; ---- scene to bitmap ---------------------------------------------------------
-; render_cell: draw cell (rc, rr) from the scene.  The cell's 16 bytes are copied to rbuf; pass 1 marks the logical colours present, pass 2
-; gives each its 2-bit code (colours in the order met: screen RAM high nibble, low nibble, colour RAM; a fourth one shares the third's), pass 3
-; packs the codes four pixels a byte with tables already shifted into place.
-render_cell:
-        ldx rr
-        ldy rc
-        lda crow_lo,x
-        clc
-        adc colofs_lo,y
-        sta rsrc
-        lda crow_hi,x
-        adc colofs_hi,y
-        sta rsrc+1
-        lda bmrow_lo,x
-        clc
-        adc colx8_lo,y
-        sta rdst
-        lda bmrow_hi,x
-        adc colx8_hi,y
-        sta rdst+1
-        lda #0
-        .repeat 16, i
-        ldy #i
-        ora (rsrc),y
-        .endrepeat
-        bne @full
-        ldy #7                          ; empty: all background
-@zb:    sta (rdst),y
-        dey
-        bpl @zb
-        rts
-@full:  .repeat 16, i
-        ldy #i
-        lda (rsrc),y
-        sta rbuf+i
-        .endrepeat
-        lda #0
-        .repeat 16, i
-        sta rmark+i
-        .endrepeat
-        lda #1
-        .repeat 16, i
-        ldx rbuf+i
-        ldy hinib,x
-        sta rmark,y
-        ldy lonib,x
-        sta rmark,y
-        .endrepeat
-        lda #0
-        sta rs1
-        sta rs2
-        sta rs3
-        sta rc0                         ; code 0 for logical 0 (background)
-        sta rc2
-        sta rc4
-        sta rc6
-        ldx #15
-@as:    lda rmark,x
-        beq @an
-        lda phys,x
-        cmp rs1
-        beq @a1
-        cmp rs2
-        beq @a2
-        cmp rs3
-        beq @a3
-        ldy rs1
-        bne :+
-        sta rs1
-        beq @a1
-:       ldy rs2
-        bne :+
-        sta rs2
-        beq @a2
-:       ldy rs3
-        bne @a3
-        sta rs3
-@a3:    lda #3
-        bne @set
-@a2:    lda #2
-        bne @set
-@a1:    lda #1
-@set:   sta rc0,x
-        asl a
-        asl a
-        sta rc2,x
-        asl a
-        asl a
-        sta rc4,x
-        asl a
-        asl a
-        sta rc6,x
-@an:    dex
-        bne @as
-        .repeat 8, r
-        ldx rbuf+2*r
-        ldy hinib,x
-        lda rc6,y
-        ldy lonib,x
-        ora rc4,y
-        ldx rbuf+2*r+1
-        ldy hinib,x
-        ora rc2,y
-        ldy lonib,x
-        ora rc0,y
-        ldy #r
-        sta (rdst),y
-        .endrepeat
-        ; colours: screen RAM = rs1 << 4 | rs2, colour RAM = rs3
-        ldx rr
-        lda scrrow_lo,x
-        clc
-        adc rc
-        sta rdst
-        lda scrrow_hi,x
-        adc #0
-        sta rdst+1
-        lda rs1
-        asl a
-        asl a
-        asl a
-        asl a
-        ora rs2
-        ldy #0
-        sta (rdst),y
-        lda rdst+1
-        clc
-        adc #>(COLRAM-SCREEN)
-        sta rdst+1
-        lda rs3
-        sta (rdst),y
-        rts
-
-; render_all: every cell
-render_all:
-        lda #0
-        sta rr
-@r:     lda #0
-        sta rc
-@c:     jsr render_cell
-        inc rc
-        lda rc
-        cmp #40
-        bne @c
-        inc rr
-        lda rr
-        cmp #25
-        bne @r
-        rts
-
-; cls: scene and bitmap all background (VDU 12 with background 0), sprites off
-cls:
-        lda #0
-        sta $D015
-        sta man_on
-        sta spi_on
-        ldx #>SCENE
-        ldy #(>SCENE) + 63              ; $8000-$BEFF
-        jsr fill_pages
-        ldx #>BITMAP
-        ldy #(>BITMAP) + 31
-        jsr fill_pages
-        ldx #>SCREEN
-        ldy #(>SCREEN) + 3
-        jsr fill_pages
-        lda #(SPRMAN & $3FFF) / 64      ; the sprite pointers share the screen RAM's last page
-        sta SCREEN+$3F8
-        lda #(SPRSPI & $3FFF) / 64
-        sta SCREEN+$3F9
-        rts
-; fill pages X..Y with 0
-fill_pages:
-        stx gp+1
-        sty gt
-        lda #0
-        sta gp
-        tay
-@p:     sta (gp),y
-        iny
-        bne @p
-        ldx gp+1
-        inc gp+1
-        cpx gt
-        bne @p
-        rts
+.ifdef VIC20
+.include "render_vic.s"
+.else
+.include "render_c64.s"
+.endif

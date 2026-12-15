@@ -46,7 +46,7 @@ $(B)/data.inc: tools/make_data.py tools/rooms.py bbc/TUTAN.bas
 	@mkdir -p $(B)
 	$(PYTHON) -I tools/make_data.py $@
 
-$(B)/main.o: src/main.s src/gfx.s src/snd.s $(B)/data.inc
+$(B)/main.o: src/main.s src/gfx.s src/snd.s src/c64.s src/c64.inc src/render_c64.s $(B)/data.inc
 	@mkdir -p $(B)
 	$(CA65) -g -I src -I $(B) -o $@ $<
 
