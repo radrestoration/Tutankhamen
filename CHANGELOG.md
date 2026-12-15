@@ -2,4 +2,6 @@
 
 ## v0.1.0 - unreleased
 
-- First build: a C64 program that detects PAL / NTSC and counts the BBC's 50 Hz ticks.
+- C64 port of the whole game, PAL and NTSC.
+- VIC-20 port (+24K expansion), PAL and NTSC.
+- Headless tests: 6502 simulator (`make test`) and VICE scripts for both machines (`make vice`).

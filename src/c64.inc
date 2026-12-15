@@ -10,6 +10,17 @@ SPRSPI  = $5840
 
 SCN_PX0 = 0                     ; the scene's pixel columns (all 160)
 SCN_PX1 = 160
-.macro TEXT_COLUMN
+.macro TEXT_COLUMN                ; carry clear: every text column is shown
+        clc
 .endmacro
 
+
+; keyboard matrix: column (CIA 1 port A, the bit low) and row bit (port B) of the pause keys
+KEY_Q_COL = $7F
+KEY_Q_ROW = $40
+KEY_S_COL = $FD
+KEY_S_ROW = $20
+KEY_R_COL = $FB
+KEY_R_ROW = $02
+KEY_C_COL = $FB
+KEY_C_ROW = $10

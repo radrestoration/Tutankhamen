@@ -14,6 +14,45 @@
 .include "c64.inc"
 .endif
 
+.ifdef VIC20
+; the VIC-20 (+24K): the program loads at $1201, BASIC's start, but $1000-$1FFF is the picture; so a mover copies the game to $2000 first
+.segment "LOADADDR"
+    .word $1201
+.segment "BASIC"
+    .word basic_end
+    .word 10
+    .byte $9E, "4621", 0         ; 10 SYS4621
+basic_end:
+    .word 0
+.segment "MOVER"
+mv_s = $FB
+mv_d = $FD
+MV_PAGES = (payload_end - $2000 + 255) / 256
+        sei                     ; whole pages, the top one first (the copy moves up by more than a page)
+        lda #<(stub_end + (MV_PAGES - 1) * 256)
+        sta mv_s
+        lda #>(stub_end + (MV_PAGES - 1) * 256)
+        sta mv_s+1
+        lda #<($2000 + (MV_PAGES - 1) * 256)
+        sta mv_d
+        lda #>($2000 + (MV_PAGES - 1) * 256)
+        sta mv_d+1
+        ldx #<MV_PAGES
+@p:     ldy #0
+@b:     dey
+        lda (mv_s),y
+        sta (mv_d),y
+        tya
+        bne @b
+        dec mv_s+1
+        dec mv_d+1
+        dex
+        bne @p
+        jmp start
+stub_end:
+.segment "PAYEND"
+payload_end:
+.else
 .segment "LOADADDR"
     .word $0801
 .segment "BASIC"
@@ -22,6 +61,7 @@
     .byte $9E, "2061", 0         ; 10 SYS2061
 basic_end:
     .word 0
+.endif
 .segment "CODE"
         jmp start               ; SYS 2061 lands here
 ; tests only (tests/vice): a room and a place to start every life in, poked while the title waits; 0 = the game's own start
@@ -142,8 +182,10 @@ LOOP_MS = 68                    ; one pass of the original's main loop (REPEAT P
 .segment "CODE"
 start:
         sei
+.ifndef VIC20
         lda #$35
         sta $01
+.endif
         ldx #$FF
         txs
         cld
@@ -694,27 +736,27 @@ pause:  sei
         cli
 :       jsr k_p                 ; (GET first returns the P itself)
         bne :-
-@lp:    ldx #$7F                ; Q: *FX 210,1
-        lda #$40
+@lp:    ldx #KEY_Q_COL          ; Q: *FX 210,1
+        lda #KEY_Q_ROW
         jsr key
         beq :+
         lda #1
         sta snd_mute
-:       ldx #$FD                ; S: *FX 210,0
-        lda #$20
+:       ldx #KEY_S_COL          ; S: *FX 210,0
+        lda #KEY_S_ROW
         jsr key
         beq :+
         lda #0
         sta snd_mute
-:       ldx #$FB                ; R: start the room again, a life lost
-        lda #$02
+:       ldx #KEY_R_COL          ; R: start the room again, a life lost
+        lda #KEY_R_ROW
         jsr key
         beq :+
         lda #1
         sta vE
         bne @out
-:       ldx #$FB                ; C: carry on
-        lda #$10
+:       ldx #KEY_C_COL          ; C: carry on
+        lda #KEY_C_ROW
         jsr key
         bne @out
         jsr joy                 ; (fire carries on too)
@@ -764,6 +806,9 @@ score:  clc
         sta lp
         cpx #2                  ; six digits or more: 5-LEN is negative and LEFT$ gives all of "00000"
         bcs @d
+.ifdef VIC20
+        bcc @d                  ; (but the VIC-20's 16 columns have no room for them)
+.endif
         stx lq
 :       lda #'0'
         ldx lp

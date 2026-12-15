@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The built PRG runs on rad-tools' C64 machine: the raster interrupt counts frames, PAL and NTSC are told apart, the border steps once a tick.
+"""The built PRG runs on rad-tools' C64 machine: the raster interrupt counts frames, PAL and NTSC are told apart, TIME goes up 50 ticks a second.
 usage: test_smoke.py [build dir]    (`import simc64` is the port's stand-in for rad-tools/common/simc64.py)"""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,8 +18,11 @@ def main():
             p = line.split()
             if len(p) == 3 and p[0] == 'al': m.sym[p[2].lstrip('.')] = int(p[1], 16)
         m.cpu.pc = m.sym['start']; m.cpu.sp = 0xFF
+        tm = lambda: (m.v('time') + 256 * m.v('time', 1)) // 2  # TIME: 2 centiseconds a BBC 50 Hz tick
+        m.run_frames(60)                                        # (start-up draws the screen before the interrupt runs)
+        t0 = tm()
         m.run_frames(120)
-        ticks = m.v('ticks')
+        ticks = tm() - t0
         want = 120 * (50 / 60 if std == 'ntsc' else 1.0)
         assert abs(ticks - want) <= 8 and m.v('c64_ntsc') == (0x80 if std == 'ntsc' else 0), (std, ticks, want, m.v('c64_ntsc'))
         print(f'  {std}: {m.irqs} frames, {ticks} ticks (a BBC game would have had {round(want)})')

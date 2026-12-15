@@ -1,0 +1,13 @@
+# VIC-20 (+24K): title, the first room, a few steps right
+machine vic20 24k
+boot build/vic20/game.prg
+until start build/vic20/game.lbl
+frames 300
+shot vtitle
+press fire 5
+until loop build/vic20/game.lbl
+frames 2
+shot vroom3
+press right 40
+frames 20
+shot vright

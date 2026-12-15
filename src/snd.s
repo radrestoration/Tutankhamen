@@ -40,12 +40,20 @@ s_phase:    .res 3
 s_psec:     .res 3
 s_pcnt:     .res 3
 s_vol:      .res 3              ; the level last given to the SID (0-15)
+.ifdef VIC20
+s_fv:       .res 3              ; the VIC voice's frequency value (0-126)
+.endif
 
 .segment "RODATA"
+qbase:      .byte 0, 16, 32
+.ifdef VIC20
+voff:       .byte 2, 0, 1       ; register ($900B +) of BBC channel 0, 1, 2: noise, alto, soprano
+noise_n:    .byte 122, 107, 87  ; BBC noise "high", "medium", "low"
+.else
 voff:       .byte 14, 0, 7      ; SID register offset of BBC channel 0, 1, 2
 wave:       .byte $80, $40, $40 ; noise, pulse, pulse
-qbase:      .byte 0, 16, 32
 noise_hi:   .byte $50, $28, $14 ; BBC noise "high", "medium", "low"
+.endif
 ; the two envelopes, as the listing's ENVELOPE lines (3700, 3710): T, PI1-3, PN1-3, AA, AD, AS, AR, ALA, ALD, has-pitch
 E_T = 0
 E_PI = 1
@@ -63,6 +71,14 @@ envtab:
 
 .segment "CODE"
 snd_init:
+.ifdef VIC20
+        lda #0
+        sta $900A
+        sta $900B
+        sta $900C
+        sta $900D
+        sta $900E
+.else
         ldx #$18
         lda #0
 :       sta $D400,x
@@ -73,6 +89,7 @@ snd_init:
         sta $D40A
         lda #$0F
         sta $D418
+.endif
         ldx #2
 :       lda #0
         sta qcount,x
@@ -128,19 +145,37 @@ flush_ch:                       ; X = channel
 
 voice_off:
         ldy voff,x
+.ifdef VIC20
+        lda #0
+        sta $900B,y
+.else
         lda wave,x
         sta $D404,y
         lda #0
+.endif
         sta s_vol,x
         rts
 
 snd_cs:
+.ifdef VIC20
+        lda #0                  ; the VIC has one volume: the loudest channel's
+        ldx snd_mute
+        bne @v
+        ldx #2
+:       cmp s_vol,x
+        bcs @lt
+        lda s_vol,x
+@lt:    dex
+        bpl :-
+@v:     sta $900E
+.else
         lda snd_mute
         beq :+
         lda #0
         .byte $2C
 :       lda #$0F
         sta $D418
+.endif
         ldx #2
 @ch:    jsr chan
         dex
@@ -348,6 +383,53 @@ amp_add:
 @ok:    sta s_amp,x
         rts
 
+.ifdef VIC20
+; the VIC voice's value for channel X's pitch (channel 0: the noise rate)
+set_freq:
+        cpx #0
+        bne @tone
+        lda s_pitch,x
+        and #3
+        cmp #3
+        beq @link
+        tay
+        lda noise_n,y
+        bne @put
+@link:  lda s_fv+1              ; "linked to channel 1": its value
+        jmp @put
+@tone:  ldy s_pitch,x
+        cpx #1
+        bne @sop
+        bit is_ntsc
+        bmi :+
+        lda alto_pal,y
+        jmp @put
+:       lda alto_ntsc,y
+        jmp @put
+@sop:   bit is_ntsc
+        bmi :+
+        lda sop_pal,y
+        jmp @put
+:       lda sop_ntsc,y
+@put:   sta s_fv,x
+        lda s_vol,x
+        beq :+
+        jmp voice_on
+:       rts
+
+; channel X's level := A (0-15): the voice on or off (snd_cs sets the volume)
+set_vol:
+        sta s_vol,x
+        cmp #0
+        bne voice_on
+        jmp voice_off
+voice_on:
+        ldy voff,x
+        lda s_fv,x
+        ora #$80
+        sta $900B,y
+        rts
+.else
 ; the SID frequency for channel X's pitch (channel 0: the noise rate)
 set_freq:
         ldy voff,x
@@ -373,7 +455,7 @@ set_freq:
 @tone:  sty snd_t
         lda s_pitch,x
         tay
-        bit c64_ntsc
+        bit is_ntsc
         bmi @ntsc
         lda pitch_pal_lo,y
         sta snd_d
@@ -414,3 +496,4 @@ set_vol:
         ora #1
         sta $D404,y
         rts
+.endif

@@ -1,0 +1,15 @@
+machine vic20 24k
+# VIC-20 NTSC (+24K): title, the first room, a few steps right
+model ntsc
+boot build/vic20/game.prg
+until start build/vic20/game.lbl
+frames 300
+shot ntitle
+press fire 5
+until loop build/vic20/game.lbl
+frames 2
+shot nroom3
+press right 40
+frames 20
+shot nright
+peek vic_ntsc build/vic20/game.lbl 1

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """make_data.py OUT.inc: the game's tables for the 6502 ports, read from the original listing (bbc/TUTAN.bas).
-Rooms, keys, doors, boulders, crowns (tools/rooms.py), the VDU23 shapes 224-246, the closing tune, and SID pitch tables for BBC SOUND pitches 0-255."""
+Rooms, keys, doors, boulders, crowns (tools/rooms.py), the VDU23 shapes 224-246, the closing tune, and SID (or, .ifdef VIC20, VIC-20) pitch tables for BBC SOUND pitches 0-255."""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rooms as R
@@ -20,6 +20,11 @@ def tune():
 def sidfreq(p, clk):
     f = 261.63 * 2 ** ((p - 53) / 48)       # BBC SOUND pitch 53 = middle C, 4 steps a semitone
     return min(65535, round(f * 16777216 / clk))
+
+def vicval(p, clk, div):
+    # a VIC-20 voice sounds clk / (div * (127 - n)) Hz (n = its register's low 7 bits; div 128 alto, 64 soprano), measured in xvic
+    f = 261.63 * 2 ** ((p - 53) / 48)
+    return max(0, min(126, round(127 - clk / (div * f))))
 
 def row(name, vals):
     out = []
@@ -47,10 +52,16 @@ def main():
     t = tune()
     o.append(row('tune_step', [v & 255 for v in t[0::2]]))
     o.append(row('tune_len', t[1::2]))
+    o.append('.ifndef VIC20')
     for std, clk in (('pal', 985248), ('ntsc', 1022727)):
         fr = [sidfreq(p, clk) for p in range(256)]
         o.append(row('pitch_%s_lo' % std, [v & 255 for v in fr]))
         o.append(row('pitch_%s_hi' % std, [v >> 8 for v in fr]))
+    o.append('.else')
+    for std, clk in (('pal', 1108405), ('ntsc', 1022727)):
+        o.append(row('alto_%s' % std, [vicval(p, clk, 128) for p in range(256)]))
+        o.append(row('sop_%s' % std, [vicval(p, clk, 64) for p in range(256)]))
+    o.append('.endif')
     def sc(c):              # ASCII -> C64 screen code in the upper/lower case character set
         if 97 <= c <= 122: return c - 96
         if 65 <= c <= 90: return c

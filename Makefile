@@ -26,14 +26,17 @@ D64 := $(B)/game.d64
 ZIP := $(B)/Tutankhamen-C64.zip
 OBJS := $(B)/main.o $(B)/timing.o
 
-.PHONY: all help c64 d64 zip run test clean
-all: d64
+.PHONY: all help c64 d64 zip run test clean vic20 run-vic20 vice
+all: d64 vic20
 
 help:
 	@echo "make c64        $(PRG)"
 	@echo "make d64        $(D64): the 1541 disk image (rad-tools c64/d64.py)"
 	@echo "make zip        $(ZIP): the disk image, the game-only PRG and README.md"
 	@echo "make run        start it in VICE (make run MODEL=ntsc for NTSC)"
+	@echo "make vic20      $(VD64): the VIC-20 version (+24K expansion)"
+	@echo "make run-vic20  start that in xvic with 24K (MODEL=ntsc for NTSC)"
+	@echo "make vice       the headless VICE checks (tests/vice)"
 	@echo "make test       the headless tests (tests/)"
 	@printf '%b\n' "$(RELEASE_HELP)"
 	@echo "make clean      remove build/"
@@ -58,6 +61,24 @@ $(B)/timing.o: $(RAD_TOOLS)/c64/timing.s
 	@mkdir -p $(B)
 	$(CA65) -g -o $@ $<
 
+# the VIC-20 (+24K expansion): the same game logic with -D VIC20 (vic20.s, render_vic.s, the VIC voices in snd.s)
+VB   := build/vic20
+VPRG := $(VB)/game.prg
+VD64 := $(VB)/game.d64
+vic20: $(VD64)
+$(VPRG): $(VB)/main.o src/vic20.cfg
+	$(LD65) -C src/vic20.cfg -m $(VB)/game.map -Ln $(VB)/game.lbl -o $@ $(VB)/main.o
+$(VB)/data.inc: tools/make_data.py tools/rooms.py bbc/TUTAN.bas
+	@mkdir -p $(VB)
+	$(PYTHON) -I tools/make_data.py $@
+$(VB)/main.o: src/main.s src/gfx.s src/snd.s src/vic20.s src/vic20.inc src/render_vic.s $(VB)/data.inc
+	@mkdir -p $(VB)
+	$(CA65) -g -D VIC20 -I src -I $(VB) -o $@ $<
+$(VD64): $(VPRG) tools/make_d64.py
+	$(PYTHON) -I tools/make_d64.py $(VPRG) $@ "The Tombs of Tutankhamen"
+run-vic20: $(VD64)
+	xvic $(if $(filter ntsc,$(MODEL)),-ntsc,-pal) -memory 24k -autostart $(VD64)
+
 d64: $(D64)
 $(D64): $(PRG) tools/make_d64.py
 	$(PYTHON) -I tools/make_d64.py $(PRG) $@ "The Tombs of Tutankhamen"
@@ -75,7 +96,7 @@ test: $(PRG)
 	$(PYTHON) -I tests/test_smoke.py $(B)
 
 # VICE with no window: every script in tests/vice (title, room 3, a key, a crown, the boulder, deaths and GAME OVER, the .d64 boot)
-vice: $(D64)
+vice: $(D64) $(VD64)
 	@for t in tests/vice/*.vck; do $(PYTHON) $(RAD_TOOLS)/c64/vice_check.py $$t || exit 1; done
 
 # --- releases: rad-tools release.mk (make release, make publish TAG=vX.Y.Z, make check-release) ---

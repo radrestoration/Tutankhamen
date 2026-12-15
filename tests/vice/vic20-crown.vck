@@ -1,0 +1,11 @@
+machine vic20 24k
+# VIC-20: Room 1, the man put on its crown: the crown goes, the crown count shows 1, score 1000 (BBC: PROCcrown)
+boot build/vic20/game.prg
+until start build/vic20/game.lbl
+frames 300
+poke test_at build/vic20/game.lbl 1 68 168
+press fire 5
+frames 160
+shot vc1
+peek vH build/vic20/game.lbl 1
+peek vS build/vic20/game.lbl 3

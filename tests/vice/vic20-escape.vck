@@ -1,0 +1,14 @@
+machine vic20 24k
+# VIC-20: Room 16, walk out to the right: PROCcongrats (score Z*8000 and the time bonus; a score of six digits gets the original's "00000" in front)
+boot build/vic20/game.prg
+until start build/vic20/game.lbl
+frames 300
+poke test_at build/vic20/game.lbl 16 116 168
+press fire 5
+frames 160
+shot vw1
+press right 40
+frames 100
+shot vw2
+frames 400
+shot vw3

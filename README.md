@@ -1,15 +1,21 @@
 # The Tombs of Tutankhamen
 
-**The Tombs of Tutankhamen** (Beebug magazine, 1986, by Jonathan Temple) for the BBC Micro, and a **Commodore 64 port**.
+**The Tombs of Tutankhamen** (Beebug magazine, 1986, by Jonathan Temple) for the BBC Micro, with a **Commodore 64 port** and a
+**VIC-20 port** (needs the +24K memory expansion).
 
 This is an AI port using Claude by Rad Restoration - contact@radrestoration.com.
 
-Tested in VICE (PAL and NTSC). It has not been tested on real hardware.
+Tested in VICE (C64 and VIC-20, PAL and NTSC). It has not been tested on real hardware.
 
 <p align="center">
-  <img src="screenshots/title.png" alt="The title screen" width="30%">
-  <img src="screenshots/play1.png" alt="Game play" width="30%">
-  <img src="screenshots/play2.png" alt="Game play, a later level" width="30%">
+  <img src="screenshots/c64-title.png" alt="The title screen, C64" width="30%">
+  <img src="screenshots/c64-room3.png" alt="The first room, C64" width="30%">
+  <img src="screenshots/c64-escaped.png" alt="Escaped, C64" width="30%">
+</p>
+<p align="center">
+  <img src="screenshots/vic20-title.png" alt="The title screen, VIC-20" width="30%">
+  <img src="screenshots/vic20-room3.png" alt="The first room, VIC-20" width="30%">
+  <img src="screenshots/vic20-game-over.png" alt="Game over, VIC-20" width="30%">
 </p>
 
 ## Copyright and Ownership
@@ -18,42 +24,73 @@ Like many BBC Micro games, this software is considered abandonware, and the copy
 
 This work was based upon: BBC BASIC type-in, Beebug vol. 5 no. 5 (October 1986)
 
-For more on the original, see here: @LINK@
+For more on the original, see here: https://www.bbcmicro.co.uk/game.php?id=486
 
 ## Download
 
-`make zip` builds the release zip (see Building). Published releases are available on
+`make zip` builds the C64 release zip (see Building). Published releases are available on
 [GitHub Releases](https://github.com/radrestoration/Tutankhamen/releases).
 
-## Commodore 64 Port Notes
+## Port Notes
 
-The game aims to be a faithful port of the original, but there are some concessions:
+Both ports are written in 6502 assembly and follow the BASIC listing procedure by procedure (`src/main.s`, shared by the two machines).
+The original decides where the man can walk and climb by reading the screen back (`POINT`), so the ports keep a copy of the BBC's MODE 2
+screen in its own 16 colours and draw their picture from it. The game logic is the original's, quirks included: a key is picked up (and
+scored) again on every pass while the man stands on it, and a score of six digits shows the five extra zeros the BBC's `LEFT$` gives it.
 
- - Graphics - what was changed for the C64's screen and colours, and why.
- - Music and sound - the BBC's sound chip and the C64's SID are different instruments; what was done about it.
- - Loading screens - how they are made.
+### Commodore 64
 
-Otherwise the game play follows the original.
+ - Graphics: the multicolour bitmap, which has the same 160 pixel width as MODE 2. The man and the spider are sprites. Where a 4 x 8
+   cell holds more than the C64's three colours, the fourth takes the third's colour.
+ - The two status lines (SCORE and KEYS) are one line without their labels, so the room keeps its 24 rows.
+ - The GAME OVER window hides the man or spider if either overlaps it at all (the BBC wipes only the part inside).
+ - Sound: the BBC's two tone channels and noise channel are the SID's three voices, with the listing's two envelopes.
+ - The original stops with an error if it looks for a key in a room that has none; the port carries on.
 
-## Running the C64 version
+### VIC-20
 
-With VICE (`x64sc`): `make run` (PAL), `make run MODEL=ntsc`. Or load the disk image yourself (`LOAD"GAME",8,1`, `RUN`). The program detects PAL and NTSC itself.
+Needs the +24K memory expansion: the copy of the screen alone takes 12.5K. An unexpanded or +8K machine would need the game rewritten to
+work out walls and ladders from the room data instead of the screen, which would no longer be the original's logic.
+
+ - Graphics: 16 columns of 13 double-height characters, 128 x 208 pixels, one VIC pixel for each MODE 2 pixel of the room (the BBC's
+   text columns 2 to 17, the only ones the game draws in). Each 8 x 16 character has one colour on black: white where the man is, green
+   where the spider is; otherwise objects and text first, then the bricks, then the bricks' blue background. So the bricks show in the
+   room's colour on black, and double-height text in its shadow colour.
+ - The status line is squeezed into the 16 columns: score, lives, keys, crown and crowns. A score of six digits drops the BBC's five
+   extra zeros (there is no room for them).
+ - Sound: the BBC's tone channels are the VIC's alto and soprano voices, the noise channel its noise voice; the VIC has one volume for all
+   three, so the loudest channel sets it.
+ - Otherwise as the C64 port.
+
+## Running
+
+C64, with VICE (`x64sc`): `make run` (PAL), `make run MODEL=ntsc`. Or load the disk image yourself (`LOAD"GAME",8,1`, `RUN`).
+
+VIC-20, with VICE (`xvic`) and 24K expansion: `make run-vic20`, `make run-vic20 MODEL=ntsc`. Or set the expansion to 24K (blocks 1, 2
+and 3) and load `build/vic20/game.d64` (`LOAD"GAME",8`, `RUN`).
+
+Both detect PAL and NTSC themselves.
 
 ### Controls
 
-| | keyboard | joystick (port 2) |
+| | keyboard | joystick |
 |---|---|---|
 | left / right | Z / X | left / right |
-| up / down | `;` / `/` | up / down |
-| fire | RETURN | fire |
+| up / down | `*` / `/` | up / down |
+| start, continue | SPACE | fire |
 | pause | P | |
+
+While paused: Q sound off, S sound on, R start the room again (a life is lost), C carry on.
+
+The joystick is in port 2 on the C64, and in the VIC-20's one joystick port.
 
 ## Building
 
 You need cc65 (`ca65`, `ld65`) and Python 3 with numpy. Copy `tools.cfg.tmpl` to `tools.cfg` if cc65 is not on your path, and point `RAD_TOOLS` at the
 rad-tools folder if it is not beside the ports.
 
-    make          build/c64/game.prg and game.d64
-    make zip      the release zip
+    make          build/c64/game.prg, game.d64 and build/vic20/game.prg, game.d64
+    make zip      the C64 release zip
     make test     the headless checks in the 6502 simulator (no emulator)
+    make vice     the headless checks in VICE (C64 and VIC-20)
     make help

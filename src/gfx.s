@@ -274,7 +274,8 @@ vdu_text:
         ldx gy0                         ; text row Y is scene cell row Y-1, cells 2X and 2X+1
         dex
         bmi @out
-        TEXT_COLUMN                     ; (a platform's narrower screen moves or drops columns: gx0)
+        TEXT_COLUMN                     ; (a platform's narrower screen moves or drops columns: gx0; carry set = dropped)
+        bcs @out
         stx rr
         lda gx0
         asl a
