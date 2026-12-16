@@ -156,6 +156,14 @@ k_up:   ldx #$BF                ; * (INKEY-73)
         lda #$02
         jsr key
         bne :+
+        ldx #$BF                ; ; and 7 as well, for ': VICE's positional keymap sends ;, its symbolic keymap SHIFT and 7
+        lda #$04
+        jsr key
+        bne :+
+        ldx #$F7
+        lda #$01
+        jsr key
+        bne :+
         jsr joy
         and #1
 :       rts

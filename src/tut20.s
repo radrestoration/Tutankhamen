@@ -62,6 +62,7 @@ I_Q     = 6
 I_S     = 7
 I_C     = 8
 I_R     = 9
+I_UP2   = 10                    ; ; and 7: up as well, for '
 
 ; sounds (play)
 SN_STEP = 0
@@ -389,11 +390,11 @@ input:  lda keycol,x
         and #$80
         rts
 
-;             left right  up   down fire  P    Q    S    C    R
-;              Z    X     *    /   SPACE
-keycol: .byte $EF, $F7, $FD, $F7, $EF, $FD, $BF, $DF, $EF, $FD
-keyrow: .byte $02, $04, $40, $40, $01, $20, $01, $02, $04, $04
-joybit: .byte $10, $80, $04, $08, $20, 0, 0, 0, 0, 0
+;             left right  up   down fire  P    Q    S    C    R    up   up
+;              Z    X     *    /   SPACE                            ;    7
+keycol: .byte $EF, $F7, $FD, $F7, $EF, $FD, $BF, $DF, $EF, $FD, $FB, $FE
+keyrow: .byte $02, $04, $40, $40, $01, $20, $01, $02, $04, $04, $40, $08
+joybit: .byte $10, $80, $04, $08, $20, 0, 0, 0, 0, 0, 0, 0
 
 ; a fresh press of SPACE (or fire)
 wait_space:
@@ -483,8 +484,16 @@ man:    ldx #3
 @left:  ldx #3                  ; 1040-1080: down, up, right, left
 @dir:   stx dir
         jsr input
+        bne @hit
+        cpx #I_UP               ; up also on ' (VICE's symbolic keymap sends SHIFT and 7, its positional keymap ;)
+        bne @nx
+        ldx #I_UP2
+        jsr input
+        bne @hit
+        inx
+        jsr input
         beq @nx
-        ldx dir
+@hit:   ldx dir
         cpx #I_UP
         bcs @ud
         lda my                  ; across: only on a block's floor, if the pixel beyond his feet is empty or ladder

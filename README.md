@@ -78,13 +78,16 @@ Both detect PAL and NTSC themselves.
 | | keyboard | joystick |
 |---|---|---|
 | left / right | Z / X | left / right |
-| up / down | `*` / `/` | up / down |
+| up / down | `*` or `'` / `/` | up / down |
 | start, continue | SPACE | fire |
 | pause | P | |
 
 While paused: Q sound off, S sound on, R start the room again (a life is lost), C carry on.
 
 The joystick is in port 2 on the C64, and in the VIC-20's one joystick port.
+
+In VICE with its default (symbolic) keymap, type the symbols: `*`, `'` and `/`. With the positional keymap on a US keyboard, up is
+`]` or `'` and down is `/`. In either keymap the joystick works once VICE maps one to port 2 (C64) or the VIC-20's port.
 
 ## Building
 
