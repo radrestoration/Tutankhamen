@@ -4,14 +4,14 @@ until start build/c64/game.lbl
 frames 300
 poke test_at build/c64/game.lbl $01 $54 $68
 press fire 5
-frames 150
+frames 85
 shot d1
-frames 250
+frames 245
 shot d2
 peek vZ build/c64/game.lbl 1
-frames 400
+frames 470
 shot d3
 peek vZ build/c64/game.lbl 1
 press fire 5
-frames 500
+frames 85
 shot d4

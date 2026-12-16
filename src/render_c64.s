@@ -5,6 +5,8 @@ rs1:    .res 1                  ; the cell's three colours (0 = free)
 rs2:    .res 1
 rs3:    .res 1
 rout:   .res 1
+rh:     .res 1                  ; the cell's cache place
+rmk:    .res 2                  ; a row of rdirty
 
 .segment "BSS"
 rbuf:   .res 16
@@ -13,19 +15,37 @@ rc0:    .res 16                 ; per logical colour: its code shifted for pixel
 rc2:    .res 16
 rc4:    .res 16
 rc6:    .res 16
+; a cache of drawn cells, 256 places chosen by the sum of a cell's 16 scene bytes (a room has a few dozen different cells): byte i of
+; every place's scene bytes in cscene+i*256, then its bitmap bytes and its screen RAM and colour RAM bytes the same way
+cscene: .res 16*256
+cbits:  .res 8*256
+ccol1:  .res 256
+ccol2:  .res 256
+rdirty: .res 1000               ; per cell: written to since cls (render_all draws only these; the rest are still clear)
 
 .segment "CODE"
 
-; the two cells of a text character just written
+; the two cells of a text character just written (drawn now, or marked for render_all)
 render_text:
+        lda gdefer
+        bne @mark
         jsr render_cell
         inc rc
         jmp render_cell
+@mark:  ldx rr
+        lda mrow_lo,x
+        sta rmk
+        lda mrow_hi,x
+        sta rmk+1
+        ldy rc
+        lda #1
+        sta (rmk),y
+        iny
+        sta (rmk),y
+        rts
 
-; render_px_box: redraw the cells over pixel columns rx0..rx1 and pixel rows ry0..ry1 (unless gdefer)
+; render_px_box: redraw the cells over pixel columns rx0..rx1 and pixel rows ry0..ry1 (with gdefer: mark them for render_all)
 render_px_box:
-        lda gdefer
-        bne @out
         lda rx1
         cmp #160
         bcc :+
@@ -58,6 +78,8 @@ render_px_box:
         lsr a
         sta ry0
         sta rr
+        lda gdefer
+        bne @m
 @r:     lda rx0
         sta rc
 @c:     jsr render_cell
@@ -70,6 +92,22 @@ render_px_box:
         cmp ry1
         bne @r
 @out:   rts
+@m:     ldx rr
+        lda mrow_lo,x
+        sta rmk
+        lda mrow_hi,x
+        sta rmk+1
+        lda #1
+        ldy rx0
+:       sta (rmk),y
+        cpy rx1
+        iny
+        bcc :-
+        lda rr
+        inc rr
+        cmp ry1
+        bne @m
+        rts
 
 ; ---- scene to bitmap ---------------------------------------------------------
 ; render_cell: draw cell (rc, rr) from the scene.  The cell's 16 bytes are copied to rbuf; pass 1 marks the logical colours present, pass 2
@@ -92,8 +130,16 @@ render_cell:
         lda bmrow_hi,x
         adc colx8_hi,y
         sta rdst+1
+        clc                             ; the cell's cache place: the sum of its bytes
         lda #0
         .repeat 16, i
+        ldy #i
+        adc (rsrc),y
+        .endrepeat
+        sta rh
+        tax
+        bne @full
+        .repeat 16, i                   ; a sum of 0: empty, or not
         ldy #i
         ora (rsrc),y
         .endrepeat
@@ -103,7 +149,24 @@ render_cell:
         dey
         bpl @zb
         rts
-@full:  .repeat 16, i
+@full:  .repeat 16, i                   ; the same as the cell kept in its place: copy what that gave
+        ldy #i
+        lda (rsrc),y
+        cmp cscene+i*256,x
+        beq :+
+        jmp @new
+:
+        .endrepeat
+        .repeat 8, r
+        lda cbits+r*256,x
+        ldy #r
+        sta (rdst),y
+        .endrepeat
+        lda ccol2,x
+        pha
+        lda ccol1,x
+        jmp @colour
+@new:   .repeat 16, i
         ldy #i
         lda (rsrc),y
         sta rbuf+i
@@ -180,7 +243,29 @@ render_cell:
         ldy #r
         sta (rdst),y
         .endrepeat
-        ; colours: screen RAM = rs1 << 4 | rs2, colour RAM = rs3
+        ; colours: screen RAM = rs1 << 4 | rs2, colour RAM = rs3; and all of it kept for the next cell like this one
+        ldx rh
+        .repeat 16, i
+        lda rbuf+i
+        sta cscene+i*256,x
+        .endrepeat
+        .repeat 8, r
+        ldy #r
+        lda (rdst),y
+        sta cbits+r*256,x
+        .endrepeat
+        lda rs3
+        sta ccol2,x
+        pha
+        lda rs1
+        asl a
+        asl a
+        asl a
+        asl a
+        ora rs2
+        sta ccol1,x
+@colour:
+        pha
         ldx rr
         lda scrrow_lo,x
         clc
@@ -189,30 +274,32 @@ render_cell:
         lda scrrow_hi,x
         adc #0
         sta rdst+1
-        lda rs1
-        asl a
-        asl a
-        asl a
-        asl a
-        ora rs2
+        pla
         ldy #0
         sta (rdst),y
         lda rdst+1
         clc
         adc #>(COLRAM-SCREEN)
         sta rdst+1
-        lda rs3
+        pla
         sta (rdst),y
         rts
-
-; render_all: every cell
+; render_all: every cell written to since cls (cls left the rest clear)
 render_all:
         lda #0
         sta rr
-@r:     lda #0
+@r:     ldx rr
+        lda mrow_lo,x
+        sta rmk
+        lda mrow_hi,x
+        sta rmk+1
+        lda #0
         sta rc
-@c:     jsr render_cell
-        inc rc
+@c:     ldy rc
+        lda (rmk),y
+        beq :+
+        jsr render_cell
+:       inc rc
         lda rc
         cmp #40
         bne @c
@@ -237,25 +324,40 @@ cls:
         ldx #>SCREEN
         ldy #(>SCREEN) + 3
         jsr fill_pages
+        ldx #250                        ; no cell written yet
+:       sta rdirty-1,x
+        sta rdirty+249,x
+        sta rdirty+499,x
+        sta rdirty+749,x
+        dex
+        bne :-
         lda #(SPRMAN & $3FFF) / 64      ; the sprite pointers share the screen RAM's last page
         sta SCREEN+$3F8
         lda #(SPRSPI & $3FFF) / 64
         sta SCREEN+$3F9
         rts
-; fill pages X..Y with 0
+; fill pages X..Y with 0, four pages a pass (the number of pages is a multiple of 4)
 fill_pages:
-        stx gp+1
+        iny
         sty gt
         lda #0
-        sta gp
+@blk:   stx @a+2
+        inx
+        stx @b+2
+        inx
+        stx @c+2
+        inx
+        stx @d+2
+        inx
         tay
-@p:     sta (gp),y
+@a:     sta $FF00,y
+@b:     sta $FF00,y
+@c:     sta $FF00,y
+@d:     sta $FF00,y
         iny
-        bne @p
-        ldx gp+1
-        inc gp+1
+        bne @a
         cpx gt
-        bne @p
+        bne @blk
         rts
 
 .segment "RODATA"
@@ -282,6 +384,12 @@ colx8_lo: .repeat 40, i
         .endrepeat
 colx8_hi: .repeat 40, i
         .byte >(i*8)
+        .endrepeat
+mrow_lo: .repeat 25, i
+        .byte <(rdirty + i*40)
+        .endrepeat
+mrow_hi: .repeat 25, i
+        .byte >(rdirty + i*40)
         .endrepeat
 scrrow_lo: .repeat 25, i
         .byte <(SCREEN + i*40)

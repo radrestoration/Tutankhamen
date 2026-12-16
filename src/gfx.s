@@ -184,8 +184,30 @@ glyph_ptr:
         rts
 
 ; plot_glyph: the 8 rows at gptr with their top-left pixel at (gx0, gy0); gfg / gbg / gopq / gmode as above.  Redraws the cells it touched.
+; A shape on whole cells (gx0 a multiple of 4, its rows one cell row of the room) is written straight into the scene, four pixel pairs a
+; row (pfast); any other goes pixel by pixel.  The two give the same scene.
 plot_glyph:
-        lda #0
+        lda gx0
+        and #3
+        bne @slow
+        lda gx0
+        cmp #SCN_PX1 - 7
+        bcs @slow
+.if SCN_PX0 > 0
+        cmp #SCN_PX0
+        bcc @slow
+.endif
+        lda gy0
+        sec
+        sbc #8
+        bcc @slow
+        cmp #193
+        bcs @slow
+        tax
+        and #7
+        bne @slow
+        jmp pfast
+@slow:  lda #0
         sta grow
 @row:   ldy grow
         lda (gptr),y
@@ -219,7 +241,7 @@ plot_glyph:
         cmp #8
         bne @row
         ; the cells it touched
-        lda gx0
+pdone:  lda gx0
         sta rx0
         clc
         adc #7
@@ -230,6 +252,116 @@ plot_glyph:
         adc #7
         sta ry1
         jmp render_px_box
+
+; pfast: plot_glyph's shape on whole cells; X = its scene pixel row (a multiple of 8).  tpair: the foreground pair, the background pair (0 if
+; transparent), then the pair mask and the value for one pixel pair.
+pfast:  txa
+        lsr a
+        lsr a
+        lsr a
+        tax
+        lda gx0
+        lsr a
+        lsr a
+        tay
+        lda crow_lo,x
+        clc
+        adc colofs_lo,y
+        sta gp
+        lda crow_hi,x
+        adc colofs_hi,y
+        sta gp+1
+        lda gfg
+        jsr setcol
+        ora gcol
+        sta tpair
+        lda gopq
+        beq :+
+        lda gbg
+        jsr setcol
+        ora gcol
+:       sta tpair+1
+        lda #0
+        sta grow
+@row:   ldy grow
+        lda (gptr),y
+        sta gbits
+        tya
+        asl a
+        tay
+        lda gbits
+        rol a
+        rol a
+        rol a
+        and #3
+        tax
+        jsr ppair
+        iny
+        lda gbits
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        and #3
+        tax
+        jsr ppair
+        tya
+        clc
+        adc #15
+        tay
+        lda gbits
+        lsr a
+        lsr a
+        and #3
+        tax
+        jsr ppair
+        iny
+        lda gbits
+        and #3
+        tax
+        jsr ppair
+        inc grow
+        lda grow
+        cmp #8
+        bne @row
+        lda #0                          ; as the pixel by pixel way leaves them
+        sta gbits
+        lda gx0
+        clc
+        adc #8
+        sta gx
+        lda gy0
+        clc
+        adc #7
+        sta gy
+        jmp pdone
+; ppair: scene byte (gp),Y gets pixel pair X of the shape (X: bit 1 the left pixel set, bit 0 the right)
+ppair:  lda pmask,x
+        sta tpair+2
+        and tpair
+        sta tpair+3                     ; the set pixels in the foreground
+        lda gopq
+        beq @tr
+        lda tpair+2                     ; opaque: the clear ones in the background, and the whole byte written
+        eor #$FF
+        and tpair+1
+        ora tpair+3
+        sta tpair+3
+        lda #$FF
+        sta tpair+2
+@tr:    lda gmode
+        beq @set
+        lda (gp),y
+        eor tpair+3
+        sta (gp),y
+        rts
+@set:   lda tpair+2
+        eor #$FF
+        and (gp),y
+        ora tpair+3
+        sta (gp),y
+        rts
+pmask:  .byte $00, $0F, $F0, $FF
 
 ; vdu_gfx: character A at pixel (gx0, gy0), set pixels only, colour gfg, gmode as set (VDU 5 with GCOL gmode,gfg)
 vdu_gfx:
@@ -334,8 +466,6 @@ vdu_text:
         iny
         cpy #8
         bne @row
-        lda gdefer
-        bne @out
         jmp render_text
 @out:   rts
 
