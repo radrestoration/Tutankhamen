@@ -23,52 +23,8 @@ basic_end:
 ; tests only (tests/vice): a room and a place to start every life in, poked while the title waits; 0 = the game's own start
 test_at: .byte 0, 0, 0          ; P%, then the man's pixel column and row
 
-.include "gfx.s"
-.include "snd.s"
-.include "c64.s"
-
-; ---- macros --------------------------------------------------------------------------------
-.macro SOUND ch, amp, pitch, dur
-        lda #ch
-        sta snd_ch
-        lda #<(amp)
-        sta snd_amp
-        lda #pitch
-        sta snd_pitch
-        lda #dur
-        sta snd_dur
-        jsr snd_sound
-.endmacro
-
-.macro PROBE dx, dy               ; A = POINT at (mpx + dx, mrow + dy) in pixels
-        lda mpx
-        clc
-        adc #<(dx)
-        sta gx
-        lda mrow
-        clc
-        adc #<(dy)
-        sta gy
-        jsr probe
-.endmacro
-
-.macro PRINTBIG str, px, row, ca, cb
-        lda #<str
-        sta pb_str
-        lda #>str
-        sta pb_str+1
-        lda #px
-        sta pb_x
-        lda #row
-        sta pb_y
-        lda #ca
-        sta pb_a
-        lda #cb
-        sta pb_b
-        jsr print_big
-.endmacro
-
 ; ---- variables ------------------------------------------------------------------------------
+; (before the included code, so it all uses zero-page addressing for these)
 .segment "ZEROPAGE"
 mpx:    .res 1                  ; the man: X% = 8*mpx, Y% = 1020 - 4*mrow
 mrow:   .res 1
@@ -121,7 +77,54 @@ lr:     .res 1
 rp:     .res 2
 ptime:  .res 3
 
-.import __BSS_RUN__, __BSS_SIZE__
+.import __BSS_RUN__: absolute, __BSS_SIZE__: absolute
+.segment "CODE"
+
+.include "gfx.s"
+.include "snd.s"
+.include "c64.s"
+
+; ---- macros --------------------------------------------------------------------------------
+.macro SOUND ch, amp, pitch, dur
+        lda #ch
+        sta snd_ch
+        lda #<(amp)
+        sta snd_amp
+        lda #pitch
+        sta snd_pitch
+        lda #dur
+        sta snd_dur
+        jsr snd_sound
+.endmacro
+
+.macro PROBE dx, dy               ; A = POINT at (mpx + dx, mrow + dy) in pixels
+        lda mpx
+        clc
+        adc #<(dx)
+        sta gx
+        lda mrow
+        clc
+        adc #<(dy)
+        sta gy
+        jsr probe
+.endmacro
+
+.macro PRINTBIG str, px, row, ca, cb
+        lda #<str
+        sta pb_str
+        lda #>str
+        sta pb_str+1
+        lda #px
+        sta pb_x
+        lda #row
+        sta pb_y
+        lda #ca
+        sta pb_a
+        lda #cb
+        sta pb_b
+        jsr print_big
+.endmacro
+
 .segment "BSS"
 kgot:   .res 5                  ; K%(L,3)
 dshut:  .res 5                  ; D%(L,3)
