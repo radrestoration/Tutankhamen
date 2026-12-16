@@ -3,7 +3,7 @@ machine vic20 none
 boot build/vic20/game.d64
 until start build/vic20/game.lbl
 frames 150
-poke test_at build/vic20/game.lbl 16 100 160
+poke test_at build/vic20/game.lbl $10 $64 $A0
 press fire 5
 frames 60
 press right 40

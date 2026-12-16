@@ -1,7 +1,7 @@
 # The Tombs of Tutankhamen
 
-**The Tombs of Tutankhamen** (Beebug magazine, 1986, by Jonathan Temple) for the BBC Micro, with a **Commodore 64 port** and a
-**VIC-20 port** for the unexpanded machine.
+**The Tombs of Tutankhamen** for the **Commodore 64**, ported from the BBC Micro type-in (Beebug magazine, 1986, by Jonathan
+Temple). There is also a version for the **unexpanded VIC-20**.
 
 This is an AI port using Claude by Rad Restoration - contact@radrestoration.com.
 
@@ -33,9 +33,9 @@ For more on the original, see here: https://www.bbcmicro.co.uk/game.php?id=486
 
 ## Port Notes
 
-Both ports are written in 6502 assembly and follow the BASIC listing procedure by procedure (`src/main.s`, shared by the two machines).
-The original decides where the man can walk and climb by reading the screen back (`POINT`), so the ports keep a copy of the BBC's MODE 2
-screen in its own 16 colours and draw their picture from it. The game logic is the original's, quirks included: a key is picked up (and
+Both are written in 6502 assembly. The C64 game (`src/main.s`) follows the BASIC listing procedure by procedure. The original decides
+where the man can walk and climb by reading the screen back (`POINT`), so the C64 game keeps a copy of the BBC's MODE 2 screen in its
+own 16 colours and draws its picture from it. The game logic is the original's, quirks included: a key is picked up (and
 scored) again on every pass while the man stands on it, and a score of six digits shows the five extra zeros the BBC's `LEFT$` gives it.
 
 ### Commodore 64
@@ -66,7 +66,7 @@ It plays the same rooms, keys, doors, crowns, boulders and spider paths, and sco
 
 ## Running
 
-C64, with VICE (`x64sc`): `make run` (PAL), `make run MODEL=ntsc`. Or load the disk image yourself (`LOAD"GAME",8,1`, `RUN`).
+C64, with VICE (`x64sc`): `make run` (PAL), `make run MODEL=ntsc`. Or load the disk image yourself (`LOAD"TUTANKHAMEN",8,1`, `RUN`).
 
 VIC-20, with VICE (`xvic`), no expansion: `make run-vic20`, `make run-vic20 MODEL=ntsc`. Or load `build/vic20/game.d64` yourself
 (`LOAD"TUTANKHAMEN",8`, `RUN`). From tape, put TUTANKHAMEN first and TUT.CODE straight after it (not tested).
@@ -88,12 +88,11 @@ The joystick is in port 2 on the C64, and in the VIC-20's one joystick port.
 
 ## Building
 
-You need cc65 (`ca65`, `ld65`) and Python 3 with numpy. Copy `tools.cfg.tmpl` to `tools.cfg` if cc65 is not on your path, and point `RAD_TOOLS` at the
-rad-tools folder if it is not beside the ports.
+You need cc65 (`ca65`, `ld65`), Python 3 and [rad-tools](https://github.com/radrestoration/rad-tools), which writes the disk
+images. Copy `tools.cfg.tmpl` to `tools.cfg` if cc65 is not on your path, and point `RAD_TOOLS` at the rad-tools folder if it is not
+beside the ports.
 
     make          build/c64/game.prg, game.d64 and build/vic20/game.prg, game.d64
     make zip      the C64 release zip
-    make test     the headless checks in the 6502 simulator (no emulator)
-    make vice     the headless checks in VICE (C64 and VIC-20)
-    make data     src/data.inc again from the original listing, put in bbc/TUTAN.bas
+    make test     the headless checks in VICE (C64 and VIC-20)
     make help

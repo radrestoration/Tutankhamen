@@ -6,11 +6,12 @@ Working notes (what was decided and why, what is open).  User-facing text is in 
 
 | | |
 |---|---|
-| `src/` | `data.inc` (the game's tables, made from the listing by `make data`), C64: `main.s` (the game), `gfx.s`, `snd.s`, `c64.s`, `c64.inc`, `render_c64.s`, `c64.cfg`; VIC-20: `tut20.s` (the whole game), `vic20u.cfg`, `tut20boot.s` and `tut20boot.cfg` (the first file); `tools/make_vic_data.py` makes its tables from `data.inc` |
-| `tools/` | build tools; `d64.py`, `simc64.py` ... are stand-ins for rad-tools modules (`new-port.py` made them) |
-| `tests/` | headless tests on rad-tools' C64 machine |
-| `bbc/` | not kept: put the original listing there as `TUTAN.bas` (from https://www.bbcmicro.co.uk/game.php?id=486) for `make data` and the BBC reference disc |
+| `src/` | C64: `main.s` (the game), `gfx.s`, `snd.s`, `c64.s`, `c64.inc`, `render_c64.s`, `data.inc` (the game's tables, from the listing), `c64.cfg`; VIC-20: `tut20.s` (the whole game), `vdata.inc` (its tables, the rooms packed), `vic20u.cfg`, `tut20boot.s` and `tut20boot.cfg` (the first file) |
+| `tests/vice/` | headless VICE checks (`make test`, rad-tools `c64/vice_check.py`) |
 | `build/` | everything made (ignored) |
+
+The build is the Makefile alone: ca65 and ld65, and rad-tools `c64/d64.py` for the disk images.  The original listing is not kept
+(https://www.bbcmicro.co.uk/game.php?id=486); the tables in `data.inc` and `vdata.inc` were taken from it once and are kept as source.
 
 Shared code: `rad-tools/common` (palette, pixel packing, sound numbers, screenshots, the test machines), `rad-tools/c64` (PAL / NTSC timing, SID driver, d64, loader).
 Lessons from earlier ports: `rad-tools/docs/PORTING-NOTES.md`.  Releasing: `rad-tools/docs/RELEASE-CHECKLIST.md`.

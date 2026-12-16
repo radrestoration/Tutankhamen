@@ -1,12 +1,4 @@
-# made by the Makefile / tools
+# made by the Makefile
 build/*
 !build/.gitkeep
 tools.cfg
-__pycache__/
-*.pyc
-# the original game's files (the disc image, the disassembly): fetched or supplied, not redistributed here - see NOTES.md
-upstream/
-*.ssd
-*.dsd
-# the original listing (https://www.bbcmicro.co.uk/game.php?id=486): put it here for `make data`, not redistributed
-bbc/

@@ -2,7 +2,7 @@
 boot build/c64/game.prg
 until start build/c64/game.lbl
 frames 300
-poke test_at build/c64/game.lbl 16 116 168
+poke test_at build/c64/game.lbl $10 $74 $A8
 press fire 5
 frames 160
 shot w1

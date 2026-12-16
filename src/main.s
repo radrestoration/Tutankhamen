@@ -1,6 +1,6 @@
 ; The Tombs of Tutankhamen (Jonathan Temple, Beebug vol. 5 no. 5, October 1986) - C64 port of the BBC BASIC type-in.
 ;
-; The game logic follows the listing (bbc/TUTAN.bas) procedure by procedure; the line numbers in the comments are the original's.  Positions are kept
+; The game logic follows the original listing (https://www.bbcmicro.co.uk/game.php?id=486) procedure by procedure; the line numbers in the comments are the original's.  Positions are kept
 ; in MODE 2 pixels (px 0-159, BBC pixel row 0-255 from the top) rather than BBC graphics units: X% = 8 * px, Y% = 1020 - 4 * row for every position
 ; the game uses, so each test and step converts exactly (X%+32 is px+4, Y%+32 is row-8, X% MOD 64 = 32 is px MOD 8 = 4, and so on).
 ; POINT is `probe`: the scene (gfx.s) with the man and spider added in as they were last drawn (EOR 7, EOR 2).

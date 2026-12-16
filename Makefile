@@ -1,15 +1,18 @@
-# The Tombs of Tutankhamen - BBC Micro original and C64 port.   `make help` lists the targets.   (from rad-tools/templates/bbc2c64)
+# The Tombs of Tutankhamen for the Commodore 64, and for the unexpanded VIC-20.   `make help` lists the targets.
 #
-# src/   the C64 port (ca65 / ld65), built into build/c64;  the original listing is not kept: put it in bbc/TUTAN.bas for `make data` and the BBC reference disc
-# tools/ build tools and test helpers; the shared modules are stand-ins that find rad-tools (RAD_TOOLS in tools.cfg, or a tools/rad-tools folder beside the ports)
-# tests/ headless tests on rad-tools' C64 machine (no emulator)
+# src/          the C64 game (main.s and what it includes), ca65 / ld65, built into build/c64
+# src/tut20*    the VIC-20 game, its own program, built into build/vic20
+# tests/vice/   headless VICE checks (rad-tools c64/vice_check.py)
+# The original is the BBC BASIC type-in at https://www.bbcmicro.co.uk/game.php?id=486; it is not kept here.
 -include tools.cfg
 tilde = $(patsubst ~%,$(HOME)%,$(1))
+RAD_TOOLS ?= $(firstword $(wildcard ../tools/rad-tools ../../tools/rad-tools ../../../tools/rad-tools ../rad-tools))
+override RAD_TOOLS := $(call tilde,$(RAD_TOOLS))
 ifneq ($(strip $(CC65_HOME)),)
 CC65_HOME := $(call tilde,$(CC65_HOME))
 export CC65_HOME
-CA65 ?= $(CC65_HOME)/bin/ca65
-LD65 ?= $(CC65_HOME)/bin/ld65
+CA65   ?= $(CC65_HOME)/bin/ca65
+LD65   ?= $(CC65_HOME)/bin/ld65
 endif
 CA65   ?= ca65
 LD65   ?= ld65
@@ -17,78 +20,50 @@ override CA65 := $(call tilde,$(CA65))
 override LD65 := $(call tilde,$(LD65))
 PYTHON ?= python3
 X64SC  ?= x64sc
-RAD_TOOLS ?= $(firstword $(wildcard ../tools/rad-tools ../../tools/rad-tools ../../../tools/rad-tools ../rad-tools))
-override RAD_TOOLS := $(call tilde,$(RAD_TOOLS))
+XVIC   ?= xvic
 
-B   := build/c64
-PRG := $(B)/game.prg
-D64 := $(B)/game.d64
-ZIP := $(B)/Tutankhamen-C64.zip
+B    := build/c64
+PRG  := $(B)/game.prg
+D64  := $(B)/game.d64
+ZIP  := $(B)/Tutankhamen-C64.zip
 OBJS := $(B)/main.o $(B)/timing.o
 
-.PHONY: all help c64 d64 zip run test clean vic20 run-vic20 vice data
-all: d64 vic20
-
-help:
-	@echo "make c64        $(PRG)"
-	@echo "make d64        $(D64): the 1541 disk image (rad-tools c64/d64.py)"
-	@echo "make zip        $(ZIP): the disk image, the game-only PRG and README.md"
-	@echo "make run        start it in VICE (make run MODEL=ntsc for NTSC)"
-	@echo "make vic20      $(VD64): the VIC-20 version (no expansion)"
-	@echo "make run-vic20  start that in xvic (MODEL=ntsc for NTSC)"
-	@echo "make vice       the headless VICE checks (tests/vice)"
-	@echo "make test       the headless tests (tests/)"
-	@printf '%b\n' "$(RELEASE_HELP)"
-	@echo "make clean      remove build/"
-
-c64: $(PRG)
-$(PRG): $(OBJS) src/c64.cfg
-	$(LD65) -C src/c64.cfg -m $(B)/game.map -Ln $(B)/game.lbl -o $@ $(OBJS)
-
-# src/data.inc holds the game's tables; `make data` makes it again from the original listing, put in bbc/TUTAN.bas
-# (from https://www.bbcmicro.co.uk/game.php?id=486; not kept in this repository)
-data: tools/make_data.py tools/rooms.py bbc/TUTAN.bas
-	$(PYTHON) -I tools/make_data.py src/data.inc
-
-$(B)/main.o: src/main.s src/gfx.s src/snd.s src/c64.s src/c64.inc src/render_c64.s src/data.inc
-	@mkdir -p $(B)
-	$(CA65) -g -I src -I $(B) -o $@ $<
-
-$(B)/%.o: src/%.s
-	@mkdir -p $(B)
-	$(CA65) -g -I src -o $@ $<
-# the kit: rad-tools c64/timing.s (PAL / NTSC detection and the 50 Hz pacing); add sid.s, loader/kload.s ... the same way
-$(B)/timing.o: $(RAD_TOOLS)/c64/timing.s
-	@mkdir -p $(B)
-	$(CA65) -g -o $@ $<
-
-# the VIC-20 (unexpanded): src/tut20.s, its own program (the rooms drawn from their data), as TUT.CODE, and
-# src/tut20boot.s, the first file (TUTANKHAMEN), which loads it with nothing printed on its screen and starts it
 VB    := build/vic20
 VPRG  := $(VB)/game.prg
 VBOOT := $(VB)/boot.prg
 VD64  := $(VB)/game.d64
-vic20: $(VD64)
-$(VB)/vdata.inc: tools/make_vic_data.py src/data.inc
-	@mkdir -p $(VB)
-	$(PYTHON) -I tools/make_vic_data.py $@
-$(VB)/tut20.o: src/tut20.s $(VB)/vdata.inc
-	$(CA65) -g -I $(VB) -o $@ $<
-$(VPRG): $(VB)/tut20.o src/vic20u.cfg
-	$(LD65) -C src/vic20u.cfg -m $(VB)/game.map -Ln $(VB)/game.lbl -o $@ $(VB)/tut20.o
-$(VB)/boot.o: src/tut20boot.s
-	@mkdir -p $(VB)
-	$(CA65) -o $@ $<
-$(VBOOT): $(VB)/boot.o src/tut20boot.cfg
-	$(LD65) -C src/tut20boot.cfg -o $@ $(VB)/boot.o
-$(VD64): $(VPRG) $(VBOOT) tools/make_d64.py
-	$(PYTHON) -I tools/make_d64.py $(VPRG) $@ "The Tombs of Tutankhamen" TUTANKHAMEN=$(VBOOT) TUT.CODE=$(VPRG)
-run-vic20: $(VD64)
-	xvic $(if $(filter ntsc,$(MODEL)),-ntsc,-pal) -memory none -autostart $(VD64)
+
+.PHONY: all help c64 d64 zip run vic20 run-vic20 test clean
+all: d64 vic20
+
+help:
+	@echo "make            both disk images"
+	@echo "make c64        $(PRG)"
+	@echo "make d64        $(D64): the C64 disk image"
+	@echo "make zip        $(ZIP): the disk image, the game-only PRG and README.md"
+	@echo "make run        start the C64 game in VICE (make run MODEL=ntsc for NTSC)"
+	@echo "make vic20      $(VD64): the VIC-20 disk image (no memory expansion)"
+	@echo "make run-vic20  start that in xvic (MODEL=ntsc for NTSC)"
+	@echo "make test       the headless VICE checks (tests/vice)"
+	@printf '%b\n' "$(RELEASE_HELP)"
+	@echo "make clean      remove build/"
+
+# --- C64 ---
+c64: $(PRG)
+$(PRG): $(OBJS) src/c64.cfg
+	$(LD65) -C src/c64.cfg -m $(B)/game.map -Ln $(B)/game.lbl -o $@ $(OBJS)
+
+$(B)/main.o: src/main.s src/gfx.s src/snd.s src/c64.s src/c64.inc src/render_c64.s src/data.inc
+	@mkdir -p $(B)
+	$(CA65) -g -I src -o $@ $<
+# rad-tools c64/timing.s: PAL / NTSC detection and the 50 Hz pacing
+$(B)/timing.o: $(RAD_TOOLS)/c64/timing.s
+	@mkdir -p $(B)
+	$(CA65) -g -o $@ $<
 
 d64: $(D64)
-$(D64): $(PRG) tools/make_d64.py
-	$(PYTHON) -I tools/make_d64.py $(PRG) $@ "The Tombs of Tutankhamen"
+$(D64): $(PRG)
+	$(RAD_D64) $@ "the tombs of tut,01" $(PRG) tutankhamen
 
 zip: $(ZIP)
 $(ZIP): $(PRG) $(D64) README.md
@@ -99,11 +74,26 @@ $(ZIP): $(PRG) $(D64) README.md
 run: $(D64)
 	$(X64SC) $(if $(filter ntsc,$(MODEL)),-ntsc,-pal) -autostart $(D64)
 
-test: $(PRG)
-	$(PYTHON) -I tests/test_smoke.py $(B)
+# --- VIC-20 (unexpanded): src/tut20.s is the game, loaded as TUT.CODE by src/tut20boot.s, the first file (TUTANKHAMEN) ---
+vic20: $(VD64)
+$(VB)/tut20.o: src/tut20.s src/vdata.inc
+	@mkdir -p $(VB)
+	$(CA65) -g -I src -o $@ $<
+$(VPRG): $(VB)/tut20.o src/vic20u.cfg
+	$(LD65) -C src/vic20u.cfg -m $(VB)/game.map -Ln $(VB)/game.lbl -o $@ $<
+$(VB)/boot.o: src/tut20boot.s
+	@mkdir -p $(VB)
+	$(CA65) -o $@ $<
+$(VBOOT): $(VB)/boot.o src/tut20boot.cfg
+	$(LD65) -C src/tut20boot.cfg -o $@ $<
+$(VD64): $(VPRG) $(VBOOT)
+	$(RAD_D64) $@ "the tombs of tut,01" $(VBOOT) tutankhamen $(VPRG) tut.code
 
-# VICE with no window: every script in tests/vice (title, room 3, a key, a crown, the boulder, deaths and GAME OVER, the .d64 boot)
-vice: $(D64) $(VD64)
+run-vic20: $(VD64)
+	$(XVIC) $(if $(filter ntsc,$(MODEL)),-ntsc,-pal) -memory none -autostart $(VD64)
+
+# --- tests: VICE with no window (title, room 3, a key, a crown, the boulder, deaths and GAME OVER, escaping, the disk boot) ---
+test: $(D64) $(VD64)
 	@for t in tests/vice/*.vck; do $(PYTHON) $(RAD_TOOLS)/c64/vice_check.py $$t || exit 1; done
 
 # --- releases: rad-tools release.mk (make release, make publish TAG=vX.Y.Z, make check-release) ---
@@ -115,6 +105,7 @@ ifndef RAD_PORT_MK
 release publish check-release:
 	@echo "$@: needs rad-tools (RAD_TOOLS=/path/to/rad-tools in tools.cfg, or a tools/rad-tools folder beside the ports)" >&2; exit 1
 endif
+RAD_D64 ?= $(error the disk images need rad-tools c64/d64.py (RAD_TOOLS=/path/to/rad-tools in tools.cfg))
 
 clean:
 	rm -rf build
