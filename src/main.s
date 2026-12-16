@@ -8,51 +8,8 @@
 ; Memory: code $0801-$57FF, sprites $5800, screen RAM $5C00, bitmap $6000 (VIC bank 1), scene $8000-$BE7F, font $C000.  RAM everywhere but I/O ($01 = $35).
 
 
-.ifdef VIC20
-.include "vic20.inc"
-.else
 .include "c64.inc"
-.endif
 
-.ifdef VIC20
-; the VIC-20 (+24K): the program loads at $1201, BASIC's start, but $1000-$1FFF is the picture; so a mover copies the game to $2000 first
-.segment "LOADADDR"
-    .word $1201
-.segment "BASIC"
-    .word basic_end
-    .word 10
-    .byte $9E, "4621", 0         ; 10 SYS4621
-basic_end:
-    .word 0
-.segment "MOVER"
-mv_s = $FB
-mv_d = $FD
-MV_PAGES = (payload_end - $2000 + 255) / 256
-        sei                     ; whole pages, the top one first (the copy moves up by more than a page)
-        lda #<(stub_end + (MV_PAGES - 1) * 256)
-        sta mv_s
-        lda #>(stub_end + (MV_PAGES - 1) * 256)
-        sta mv_s+1
-        lda #<($2000 + (MV_PAGES - 1) * 256)
-        sta mv_d
-        lda #>($2000 + (MV_PAGES - 1) * 256)
-        sta mv_d+1
-        ldx #<MV_PAGES
-@p:     ldy #0
-@b:     dey
-        lda (mv_s),y
-        sta (mv_d),y
-        tya
-        bne @b
-        dec mv_s+1
-        dec mv_d+1
-        dex
-        bne @p
-        jmp start
-stub_end:
-.segment "PAYEND"
-payload_end:
-.else
 .segment "LOADADDR"
     .word $0801
 .segment "BASIC"
@@ -61,7 +18,6 @@ payload_end:
     .byte $9E, "2061", 0         ; 10 SYS2061
 basic_end:
     .word 0
-.endif
 .segment "CODE"
         jmp start               ; SYS 2061 lands here
 ; tests only (tests/vice): a room and a place to start every life in, poked while the title waits; 0 = the game's own start
@@ -69,11 +25,7 @@ test_at: .byte 0, 0, 0          ; P%, then the man's pixel column and row
 
 .include "gfx.s"
 .include "snd.s"
-.ifdef VIC20
-.include "vic20.s"
-.else
 .include "c64.s"
-.endif
 
 ; ---- macros --------------------------------------------------------------------------------
 .macro SOUND ch, amp, pitch, dur
@@ -182,10 +134,8 @@ LOOP_MS = 68                    ; one pass of the original's main loop (REPEAT P
 .segment "CODE"
 start:
         sei
-.ifndef VIC20
         lda #$35
         sta $01
-.endif
         ldx #$FF
         txs
         cld
@@ -806,9 +756,6 @@ score:  clc
         sta lp
         cpx #2                  ; six digits or more: 5-LEN is negative and LEFT$ gives all of "00000"
         bcs @d
-.ifdef VIC20
-        bcc @d                  ; (but the VIC-20's 16 columns have no room for them)
-.endif
         stx lq
 :       lda #'0'
         ldx lp

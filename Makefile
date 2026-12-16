@@ -34,8 +34,8 @@ help:
 	@echo "make d64        $(D64): the 1541 disk image (rad-tools c64/d64.py)"
 	@echo "make zip        $(ZIP): the disk image, the game-only PRG and README.md"
 	@echo "make run        start it in VICE (make run MODEL=ntsc for NTSC)"
-	@echo "make vic20      $(VD64): the VIC-20 version (+24K expansion)"
-	@echo "make run-vic20  start that in xvic with 24K (MODEL=ntsc for NTSC)"
+	@echo "make vic20      $(VD64): the VIC-20 version (no expansion)"
+	@echo "make run-vic20  start that in xvic (MODEL=ntsc for NTSC)"
 	@echo "make vice       the headless VICE checks (tests/vice)"
 	@echo "make test       the headless tests (tests/)"
 	@printf '%b\n' "$(RELEASE_HELP)"
@@ -62,20 +62,29 @@ $(B)/timing.o: $(RAD_TOOLS)/c64/timing.s
 	@mkdir -p $(B)
 	$(CA65) -g -o $@ $<
 
-# the VIC-20 (+24K expansion): the same game logic with -D VIC20 (vic20.s, render_vic.s, the VIC voices in snd.s)
-VB   := build/vic20
-VPRG := $(VB)/game.prg
-VD64 := $(VB)/game.d64
+# the VIC-20 (unexpanded): src/tut20.s, its own program (the rooms drawn from their data), as TUT.CODE, and
+# src/tut20boot.s, the first file (TUTANKHAMEN), which loads it with nothing printed on its screen and starts it
+VB    := build/vic20
+VPRG  := $(VB)/game.prg
+VBOOT := $(VB)/boot.prg
+VD64  := $(VB)/game.d64
 vic20: $(VD64)
-$(VPRG): $(VB)/main.o src/vic20.cfg
-	$(LD65) -C src/vic20.cfg -m $(VB)/game.map -Ln $(VB)/game.lbl -o $@ $(VB)/main.o
-$(VB)/main.o: src/main.s src/gfx.s src/snd.s src/vic20.s src/vic20.inc src/render_vic.s src/data.inc
+$(VB)/vdata.inc: tools/make_vic_data.py src/data.inc
 	@mkdir -p $(VB)
-	$(CA65) -g -D VIC20 -I src -I $(VB) -o $@ $<
-$(VD64): $(VPRG) tools/make_d64.py
-	$(PYTHON) -I tools/make_d64.py $(VPRG) $@ "The Tombs of Tutankhamen"
+	$(PYTHON) -I tools/make_vic_data.py $@
+$(VB)/tut20.o: src/tut20.s $(VB)/vdata.inc
+	$(CA65) -g -I $(VB) -o $@ $<
+$(VPRG): $(VB)/tut20.o src/vic20u.cfg
+	$(LD65) -C src/vic20u.cfg -m $(VB)/game.map -Ln $(VB)/game.lbl -o $@ $(VB)/tut20.o
+$(VB)/boot.o: src/tut20boot.s
+	@mkdir -p $(VB)
+	$(CA65) -o $@ $<
+$(VBOOT): $(VB)/boot.o src/tut20boot.cfg
+	$(LD65) -C src/tut20boot.cfg -o $@ $(VB)/boot.o
+$(VD64): $(VPRG) $(VBOOT) tools/make_d64.py
+	$(PYTHON) -I tools/make_d64.py $(VPRG) $@ "The Tombs of Tutankhamen" TUTANKHAMEN=$(VBOOT) TUT.CODE=$(VPRG)
 run-vic20: $(VD64)
-	xvic $(if $(filter ntsc,$(MODEL)),-ntsc,-pal) -memory 24k -autostart $(VD64)
+	xvic $(if $(filter ntsc,$(MODEL)),-ntsc,-pal) -memory none -autostart $(VD64)
 
 d64: $(D64)
 $(D64): $(PRG) tools/make_d64.py

@@ -360,8 +360,4 @@ fill_rect:
         bne @row
         jmp render_px_box               ; redraw the cells
 
-.ifdef VIC20
-.include "render_vic.s"
-.else
 .include "render_c64.s"
-.endif

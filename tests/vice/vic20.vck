@@ -1,13 +1,10 @@
-# VIC-20 (+24K): title, the first room, a few steps right
-machine vic20 24k
-boot build/vic20/game.prg
+machine vic20 none
+# VIC-20 (no expansion): the disk as a user gets it (TUTANKHAMEN loads TUT.CODE), the title, SPACE, room 3
+boot build/vic20/game.d64
 until start build/vic20/game.lbl
-frames 300
+frames 150
 shot vtitle
 press fire 5
 until loop build/vic20/game.lbl
 frames 2
 shot vroom3
-press right 40
-frames 20
-shot vright

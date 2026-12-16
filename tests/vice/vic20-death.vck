@@ -1,23 +1,16 @@
-machine vic20 24k
-# VIC-20: room 1, the man on the spider's ladder: the spider kills him, a life goes (vZ 3 -> 0), GAME OVER, SPACE: a new game
-# (the C64 script's waits are frame counts; here the room is caught when the main loop starts, as its drawing takes a different time)
-boot build/vic20/game.prg
+machine vic20 none
+# Room 1 in the spider's way: three lives lost, GAME OVER, SPACE, a new game
+boot build/vic20/game.d64
 until start build/vic20/game.lbl
-frames 300
-poke test_at build/vic20/game.lbl 1 84 104
+frames 150
+poke test_at build/vic20/game.lbl 1 68 96
 press fire 5
-until loop build/vic20/game.lbl
-frames 2
-shot vd1
-frames 250
-shot vd2
-peek vZ build/vic20/game.lbl 1
 until gameover build/vic20/game.lbl
 until wait_space build/vic20/game.lbl
 frames 2
-shot vd3
+shot vover
 peek vZ build/vic20/game.lbl 1
 press fire 5
 until loop build/vic20/game.lbl
 frames 2
-shot vd4
+shot vagain

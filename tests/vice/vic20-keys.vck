@@ -1,14 +1,13 @@
-machine vic20 24k
-# VIC-20: Start in room 1 beside its key (tests only: test_at is poked while the title waits), walk right onto it: KEYS shows it, score 250
-boot build/vic20/game.prg
+machine vic20 none
+# Start in room 1 on the ladder above its key (test_at is poked while the title waits), climb down onto it: KEYS shows it, score 250
+boot build/vic20/game.d64
 until start build/vic20/game.lbl
-frames 300
-poke test_at build/vic20/game.lbl 1 100 168
-press fire 5
 frames 150
-shot vr1
-press right 30
-frames 10
-shot vr1key
+poke test_at build/vic20/game.lbl 1 100 128
+press fire 5
+frames 60
+press down 30
+frames 30
+shot vkey
 peek kgot build/vic20/game.lbl 5
 peek vS build/vic20/game.lbl 3

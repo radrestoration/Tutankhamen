@@ -1,13 +1,16 @@
-machine vic20 24k
-# VIC-20: Room 3, the man under the boulder; one step left and it falls (PROCfall): rfall for room 3 set, the boulder a block lower
-boot build/vic20/game.prg
+machine vic20 none
+# Room 3: walk right over the hole, the boulder falls (and stays fallen); back left, it blocks the way
+boot build/vic20/game.d64
 until start build/vic20/game.lbl
-frames 300
-poke test_at build/vic20/game.lbl 3 36 56
+frames 150
+poke test_at build/vic20/game.lbl 3 20 48
 press fire 5
-frames 160
-shot vb1
-press left 10
+frames 60
+press right 10
 frames 20
-shot vb2
+shot vfell
 peek rfall build/vic20/game.lbl 4
+press left 30
+frames 10
+shot vblocked
+peek m build/vic20/game.lbl 2

@@ -1,7 +1,7 @@
 # The Tombs of Tutankhamen
 
 **The Tombs of Tutankhamen** (Beebug magazine, 1986, by Jonathan Temple) for the BBC Micro, with a **Commodore 64 port** and a
-**VIC-20 port** (needs the +24K memory expansion).
+**VIC-20 port** for the unexpanded machine.
 
 This is an AI port using Claude by Rad Restoration - contact@radrestoration.com.
 
@@ -49,25 +49,27 @@ scored) again on every pass while the man stands on it, and a score of six digit
 
 ### VIC-20
 
-Needs the +24K memory expansion: the copy of the screen alone takes 12.5K. An unexpanded or +8K machine would need the game rewritten to
-work out walls and ladders from the room data instead of the screen, which would no longer be the original's logic.
+Runs on an unexpanded VIC-20 (3.5K). To fit, it is its own program, not the C64 port's: walls, ladders and the spider's touch
+are worked out from the room data instead of read back from a copy of the BBC's screen, and the rooms are drawn in characters.
+It plays the same rooms, keys, doors, crowns, boulders and spider paths, and scores the same, with these differences:
 
- - Graphics: 16 columns of 13 double-height characters, 128 x 208 pixels, one VIC pixel for each MODE 2 pixel of the room (the BBC's
-   text columns 2 to 17, the only ones the game draws in). Each 8 x 16 character has one colour on black: white where the man is, green
-   where the spider is; otherwise objects and text first, then the bricks, then the bricks' blue background. So the bricks show in the
-   room's colour on black, and double-height text in its shadow colour.
- - The status line is squeezed into the 16 columns: score, lives, keys, crown and crowns. A score of six digits drops the BBC's five
-   extra zeros (there is no room for them).
- - Sound: the BBC's tone channels are the VIC's alto and soprano voices, the noise channel its noise voice; the VIC has one volume for all
-   three, so the loudest channel sets it.
+ - Graphics: 16 x 26 characters of 8 x 8, 128 x 208 pixels, one VIC pixel for each MODE 2 pixel of the room (the BBC's text
+   columns 2 to 17, the only ones the game draws in). A character has one colour on black, so where the man or the spider stands
+   the bricks behind take his colour. The big letters are the VIC's own, doubled in height.
+ - A key scores 250 once; the original scores it again each pass the man stands on it.
+ - The time bonus is counted up after the escape, which takes a second or two.
+ - Sound: the BBC's tone channels are the VIC's alto and soprano voices, the noise channel its noise voice; one volume for all
+   three, the loudest channel's. Pitches are the nearest the VIC can play.
+ - The disk has two files: TUTANKHAMEN, a BASIC line that loads and starts TUT.CODE. The game fills the VIC's memory, its screen
+   included, so it cannot be loaded and RUN itself: the READY. and RUN that BASIC prints would land in the middle of it.
  - Otherwise as the C64 port.
 
 ## Running
 
 C64, with VICE (`x64sc`): `make run` (PAL), `make run MODEL=ntsc`. Or load the disk image yourself (`LOAD"GAME",8,1`, `RUN`).
 
-VIC-20, with VICE (`xvic`) and 24K expansion: `make run-vic20`, `make run-vic20 MODEL=ntsc`. Or set the expansion to 24K (blocks 1, 2
-and 3) and load `build/vic20/game.d64` (`LOAD"GAME",8`, `RUN`).
+VIC-20, with VICE (`xvic`), no expansion: `make run-vic20`, `make run-vic20 MODEL=ntsc`. Or load `build/vic20/game.d64` yourself
+(`LOAD"TUTANKHAMEN",8`, `RUN`). From tape, put TUTANKHAMEN first and TUT.CODE straight after it (not tested).
 
 Both detect PAL and NTSC themselves.
 
