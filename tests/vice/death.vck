@@ -1,17 +1,17 @@
 # Room 1, the man on the spider's ladder: the spider kills him, a life goes (vZ 3 -> 0), GAME OVER, SPACE back to the title
-boot build/c64/game.prg
-until start build/c64/game.lbl
+boot build/c64/tutankhamen.prg
+until start build/c64/tutankhamen.lbl
 frames 300
-poke test_at build/c64/game.lbl $01 $54 $68
+poke test_at build/c64/tutankhamen.lbl $01 $54 $68
 press fire 5
 frames 85
 shot d1
 frames 245
 shot d2
-peek vZ build/c64/game.lbl 1
+peek vZ build/c64/tutankhamen.lbl 1
 frames 470
 shot d3
-peek vZ build/c64/game.lbl 1
+peek vZ build/c64/tutankhamen.lbl 1
 press fire 5
 frames 85
 shot d4

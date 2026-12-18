@@ -1,12 +1,12 @@
 machine vic20 none
 # Room 16, walk out to the right: the congratulations, the score with the lives and time bonus
-boot build/vic20/game.d64
-until start build/vic20/game.lbl
+boot build/vic20/tutankhamen.d64
+until start build/vic20/tutankhamen.lbl
 frames 150
-poke test_at build/vic20/game.lbl $10 $64 $A0
+poke test_at build/vic20/tutankhamen.lbl $10 $64 $A0
 press fire 5
 frames 60
 press right 40
 frames 500
 shot vescaped
-peek vS build/vic20/game.lbl 3
+peek vS build/vic20/tutankhamen.lbl 3

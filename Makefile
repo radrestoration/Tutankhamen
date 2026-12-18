@@ -23,15 +23,15 @@ X64SC  ?= x64sc
 XVIC   ?= xvic
 
 B    := build/c64
-PRG  := $(B)/game.prg
-D64  := $(B)/game.d64
+PRG  := $(B)/tutankhamen.prg
+D64  := $(B)/tutankhamen.d64
 ZIP  := $(B)/Tutankhamen-C64.zip
 OBJS := $(B)/main.o $(B)/timing.o
 
 VB    := build/vic20
-VPRG  := $(VB)/game.prg
+VPRG  := $(VB)/tutankhamen.prg
 VBOOT := $(VB)/boot.prg
-VD64  := $(VB)/game.d64
+VD64  := $(VB)/tutankhamen.d64
 
 .PHONY: all help c64 d64 zip run vic20 run-vic20 test clean
 all: d64 vic20
@@ -51,7 +51,7 @@ help:
 # --- C64 ---
 c64: $(PRG)
 $(PRG): $(OBJS) src/c64.cfg
-	$(LD65) -C src/c64.cfg -m $(B)/game.map -Ln $(B)/game.lbl -o $@ $(OBJS)
+	$(LD65) -C src/c64.cfg -m $(B)/tutankhamen.map -Ln $(B)/tutankhamen.lbl -o $@ $(OBJS)
 
 $(B)/main.o: src/main.s src/gfx.s src/snd.s src/c64.s src/c64.inc src/render_c64.s src/data.inc
 	@mkdir -p $(B)
@@ -80,7 +80,7 @@ $(VB)/tut20.o: src/tut20.s src/vdata.inc
 	@mkdir -p $(VB)
 	$(CA65) -g -I src -o $@ $<
 $(VPRG): $(VB)/tut20.o src/vic20u.cfg
-	$(LD65) -C src/vic20u.cfg -m $(VB)/game.map -Ln $(VB)/game.lbl -o $@ $<
+	$(LD65) -C src/vic20u.cfg -m $(VB)/tutankhamen.map -Ln $(VB)/tutankhamen.lbl -o $@ $<
 $(VB)/boot.o: src/tut20boot.s
 	@mkdir -p $(VB)
 	$(CA65) -o $@ $<

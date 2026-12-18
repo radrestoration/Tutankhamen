@@ -1,10 +1,10 @@
 # C64: title, the first room, a few steps right
-boot build/c64/game.prg
-until start build/c64/game.lbl
+boot build/c64/tutankhamen.prg
+until start build/c64/tutankhamen.lbl
 frames 300
 shot title
 press fire 5
-until loop build/c64/game.lbl
+until loop build/c64/tutankhamen.lbl
 frames 2
 shot room3
 press right 40

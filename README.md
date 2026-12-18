@@ -68,7 +68,7 @@ It plays the same rooms, keys, doors, crowns, boulders and spider paths, and sco
 
 C64, with VICE (`x64sc`): `make run` (PAL), `make run MODEL=ntsc`. Or load the disk image yourself (`LOAD"TUTANKHAMEN",8,1`, `RUN`).
 
-VIC-20, with VICE (`xvic`), no expansion: `make run-vic20`, `make run-vic20 MODEL=ntsc`. Or load `build/vic20/game.d64` yourself
+VIC-20, with VICE (`xvic`), no expansion: `make run-vic20`, `make run-vic20 MODEL=ntsc`. Or load `build/vic20/tutankhamen.d64` yourself
 (`LOAD"TUTANKHAMEN",8`, `RUN`). From tape, put TUTANKHAMEN first and TUT.CODE straight after it (not tested).
 
 Both detect PAL and NTSC themselves.
@@ -95,7 +95,7 @@ You need cc65 (`ca65`, `ld65`), Python 3 and [rad-tools](https://github.com/radr
 images. Copy `tools.cfg.tmpl` to `tools.cfg` if cc65 is not on your path, and point `RAD_TOOLS` at the rad-tools folder if it is not
 beside the ports.
 
-    make          build/c64/game.prg, game.d64 and build/vic20/game.prg, game.d64
+    make          build/c64/tutankhamen.prg, tutankhamen.d64 and build/vic20/tutankhamen.prg, tutankhamen.d64
     make zip      the C64 release zip
     make test     the headless checks in VICE (C64 and VIC-20)
     make help

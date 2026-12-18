@@ -1,11 +1,11 @@
 machine vic20 none
 # Start in room 1 on its crown: the crown count shows 1, score 100
-boot build/vic20/game.d64
-until start build/vic20/game.lbl
+boot build/vic20/tutankhamen.d64
+until start build/vic20/tutankhamen.lbl
 frames 150
-poke test_at build/vic20/game.lbl $01 $34 $A0
+poke test_at build/vic20/tutankhamen.lbl $01 $34 $A0
 press fire 5
 frames 60
 shot vcrown
-peek vH build/vic20/game.lbl 1
-peek vS build/vic20/game.lbl 3
+peek vH build/vic20/tutankhamen.lbl 1
+peek vS build/vic20/tutankhamen.lbl 3

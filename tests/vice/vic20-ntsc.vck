@@ -1,11 +1,11 @@
 machine vic20 none
 model ntsc
 # VIC-20 NTSC: the picture moved to suit, the title and room 3
-boot build/vic20/game.d64
-until start build/vic20/game.lbl
+boot build/vic20/tutankhamen.d64
+until start build/vic20/tutankhamen.lbl
 frames 150
 shot vntitle
 press fire 5
-until loop build/vic20/game.lbl
+until loop build/vic20/tutankhamen.lbl
 frames 2
 shot vnroom3

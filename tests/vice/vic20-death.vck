@@ -1,16 +1,16 @@
 machine vic20 none
 # Room 1 in the spider's way: three lives lost, GAME OVER, SPACE, a new game
-boot build/vic20/game.d64
-until start build/vic20/game.lbl
+boot build/vic20/tutankhamen.d64
+until start build/vic20/tutankhamen.lbl
 frames 150
-poke test_at build/vic20/game.lbl $01 $44 $60
+poke test_at build/vic20/tutankhamen.lbl $01 $44 $60
 press fire 5
-until gameover build/vic20/game.lbl
-until wait_space build/vic20/game.lbl
+until gameover build/vic20/tutankhamen.lbl
+until wait_space build/vic20/tutankhamen.lbl
 frames 2
 shot vover
-peek vZ build/vic20/game.lbl 1
+peek vZ build/vic20/tutankhamen.lbl 1
 press fire 5
-until loop build/vic20/game.lbl
+until loop build/vic20/tutankhamen.lbl
 frames 2
 shot vagain

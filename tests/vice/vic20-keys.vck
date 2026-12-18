@@ -1,13 +1,13 @@
 machine vic20 none
 # Start in room 1 on the ladder above its key (test_at is poked while the title waits), climb down onto it: KEYS shows it, score 250
-boot build/vic20/game.d64
-until start build/vic20/game.lbl
+boot build/vic20/tutankhamen.d64
+until start build/vic20/tutankhamen.lbl
 frames 150
-poke test_at build/vic20/game.lbl $01 $64 $80
+poke test_at build/vic20/tutankhamen.lbl $01 $64 $80
 press fire 5
 frames 60
 press down 30
 frames 30
 shot vkey
-peek kgot build/vic20/game.lbl 5
-peek vS build/vic20/game.lbl 3
+peek kgot build/vic20/tutankhamen.lbl 5
+peek vS build/vic20/tutankhamen.lbl 3

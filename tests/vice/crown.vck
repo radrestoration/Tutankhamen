@@ -1,10 +1,10 @@
 # Room 1, the man put on its crown: the crown goes, the crown count shows 1, score 1000 (BBC: PROCcrown)
-boot build/c64/game.prg
-until start build/c64/game.lbl
+boot build/c64/tutankhamen.prg
+until start build/c64/tutankhamen.lbl
 frames 300
-poke test_at build/c64/game.lbl $01 $44 $A8
+poke test_at build/c64/tutankhamen.lbl $01 $44 $A8
 press fire 5
 frames 160
 shot c1
-peek vH build/c64/game.lbl 1
-peek vS build/c64/game.lbl 3
+peek vH build/c64/tutankhamen.lbl 1
+peek vS build/c64/tutankhamen.lbl 3

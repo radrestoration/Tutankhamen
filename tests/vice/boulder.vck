@@ -1,12 +1,12 @@
 # Room 3, the man under the boulder; one step left and it falls (PROCfall): rfall for room 3 set, the boulder a block lower
-boot build/c64/game.prg
-until start build/c64/game.lbl
+boot build/c64/tutankhamen.prg
+until start build/c64/tutankhamen.lbl
 frames 300
-poke test_at build/c64/game.lbl $03 $24 $38
+poke test_at build/c64/tutankhamen.lbl $03 $24 $38
 press fire 5
 frames 160
 shot b1
 press left 10
 frames 20
 shot b2
-peek rfall build/c64/game.lbl 4
+peek rfall build/c64/tutankhamen.lbl 4

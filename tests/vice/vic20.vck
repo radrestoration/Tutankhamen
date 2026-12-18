@@ -1,10 +1,10 @@
 machine vic20 none
 # VIC-20 (no expansion): the disk as a user gets it (TUTANKHAMEN loads TUT.CODE), the title, SPACE, room 3
-boot build/vic20/game.d64
-until start build/vic20/game.lbl
+boot build/vic20/tutankhamen.d64
+until start build/vic20/tutankhamen.lbl
 frames 150
 shot vtitle
 press fire 5
-until loop build/vic20/game.lbl
+until loop build/vic20/tutankhamen.lbl
 frames 2
 shot vroom3
