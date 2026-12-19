@@ -26,6 +26,7 @@ B    := build/c64
 PRG  := $(B)/tutankhamen.prg
 D64  := $(B)/tutankhamen.d64
 ZIP  := $(B)/Tutankhamen-C64.zip
+VZIP := build/vic20/Tutankhamen-VIC20.zip
 OBJS := $(B)/main.o $(B)/timing.o
 
 VB    := build/vic20
@@ -40,7 +41,7 @@ help:
 	@echo "make            both disk images"
 	@echo "make c64        $(PRG)"
 	@echo "make d64        $(D64): the C64 disk image"
-	@echo "make zip        $(ZIP): the disk image, the game-only PRG and README.md"
+	@echo "make zip        $(ZIP) and $(VZIP): each the disk image and README.md"
 	@echo "make run        start the C64 game in VICE (make run MODEL=ntsc for NTSC)"
 	@echo "make vic20      $(VD64): the VIC-20 disk image (no memory expansion)"
 	@echo "make run-vic20  start that in xvic (MODEL=ntsc for NTSC)"
@@ -65,10 +66,14 @@ d64: $(D64)
 $(D64): $(PRG)
 	$(RAD_D64) $@ "the tombs of tut,01" $(PRG) tutankhamen
 
-zip: $(ZIP)
-$(ZIP): $(PRG) $(D64) README.md
-	@d=$$(mktemp -d $(B)/zip.XXXXXX) && cp $(D64) $$d/Tutankhamen-C64.d64 && cp $(PRG) $$d/Tutankhamen-C64-game-only.prg && cp README.md $$d/ && \
-	  (cd $$d && zip -q new.zip Tutankhamen-C64.d64 Tutankhamen-C64-game-only.prg README.md) && mv -f $$d/new.zip $@
+zip: $(ZIP) $(VZIP)
+$(ZIP): $(D64) README.md
+	@d=$$(mktemp -d $(B)/zip.XXXXXX) && cp $(D64) $$d/Tutankhamen-C64.d64 && cp README.md $$d/ && \
+	  (cd $$d && zip -q new.zip Tutankhamen-C64.d64 README.md) && mv -f $$d/new.zip $@
+	@unzip -l $@
+$(VZIP): $(VD64) README.md
+	@d=$$(mktemp -d $(VB)/zip.XXXXXX) && cp $(VD64) $$d/Tutankhamen-VIC20.d64 && cp README.md $$d/ && \
+	  (cd $$d && zip -q new.zip Tutankhamen-VIC20.d64 README.md) && mv -f $$d/new.zip $@
 	@unzip -l $@
 
 run: $(D64)
@@ -98,7 +103,7 @@ test: $(D64) $(VD64)
 
 # --- releases: rad-tools release.mk (make release, make publish TAG=vX.Y.Z, make check-release) ---
 RELEASE_NAME := Tutankhamen-C64
-RELEASE_ZIPS  = $(ZIP)
+RELEASE_ZIPS  = $(ZIP) $(VZIP)
 RELEASE_BUILD_CMD = $(MAKE) -B zip
 -include $(RAD_TOOLS)/mk/port.mk
 ifndef RAD_PORT_MK

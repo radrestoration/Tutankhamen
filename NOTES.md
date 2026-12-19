@@ -48,5 +48,5 @@ Lessons from earlier ports: `rad-tools/docs/PORTING-NOTES.md`.  Releasing: `rad-
 ## Open
 
 - Not tested on real hardware.
-- `make zip` builds only the C64 zip; a VIC-20 zip target is not written yet.
+- `make zip` builds the C64 and the VIC-20 zip (each the disk image and README.md); a release ships both.
 - The VIC-20 tape load (two files) is not tested.
