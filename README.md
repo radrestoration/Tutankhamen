@@ -24,7 +24,7 @@ Like many BBC Micro games, this software is considered abandonware, and the copy
 
 This work was based upon: BBC BASIC type-in, Beebug vol. 5 no. 5 (October 1986)
 
-For more on the original, see here: https://www.bbcmicro.co.uk/game.php?id=486
+For more on the original, see here: <https://www.bbcmicro.co.uk/game.php?id=486>
 
 ## Download
 
