@@ -5,7 +5,7 @@ Temple). There is also a version for the **unexpanded VIC-20**.
 
 This is an AI port using Claude by Rad Restoration - contact@radrestoration.com.
 
-Tested in VICE (C64 and VIC-20, PAL and NTSC). It has not been tested on real hardware.
+Tested in VICE (C64 and VIC-20, PAL and NTSC) and C64 hardware. 
 
 <p align="center">
   <img src="screenshots/c64-title.png" alt="The title screen, C64" width="30%">
