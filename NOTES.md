@@ -6,7 +6,7 @@ Working notes (what was decided and why, what is open).  User-facing text is in 
 
 | | |
 |---|---|
-| `src/` | C64: `main.s` (the game), `gfx.s`, `snd.s`, `c64.s`, `c64.inc`, `render_c64.s`, `data.inc` (the game's tables, from the listing), `c64.cfg`; VIC-20: `tut20.s` (the whole game), `vdata.inc` (its tables, the rooms packed), `vic20u.cfg`, `tut20boot.s` and `tut20boot.cfg` (the first file) |
+| `src/` | C64: `main.s` (the game, with its two envelopes), `gfx.s`, `c64.s`, `c64.inc`, `render_c64.s`, `data.inc` (the game's tables, from the listing), `c64.cfg`; SOUND / ENVELOPE on the SID is rad-tools `c64/bbcsnd.s` with `c64/bbcsnd_pitch.inc`; VIC-20: `tut20.s` (the whole game), `vdata.inc` (its tables, the rooms packed), `vic20u.cfg`, `tut20boot.s` and `tut20boot.cfg` (the first file) |
 | `tests/vice/` | headless VICE checks (`make test`, rad-tools `c64/vice_check.py`) |
 | `build/` | everything made (ignored) |
 

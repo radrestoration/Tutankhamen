@@ -8,6 +8,7 @@
 tilde = $(patsubst ~%,$(HOME)%,$(1))
 RAD_TOOLS ?= $(firstword $(wildcard ../tools/rad-tools ../../tools/rad-tools ../../../tools/rad-tools ../rad-tools))
 override RAD_TOOLS := $(call tilde,$(RAD_TOOLS))
+RAD_C64 := $(RAD_TOOLS)/c64
 ifneq ($(strip $(CC65_HOME)),)
 CC65_HOME := $(call tilde,$(CC65_HOME))
 export CC65_HOME
@@ -54,9 +55,10 @@ c64: $(PRG)
 $(PRG): $(OBJS) src/c64.cfg
 	$(LD65) -C src/c64.cfg -m $(B)/tutankhamen.map -Ln $(B)/tutankhamen.lbl -o $@ $(OBJS)
 
-$(B)/main.o: src/main.s src/gfx.s src/snd.s src/c64.s src/c64.inc src/render_c64.s src/data.inc
+# rad-tools c64/bbcsnd.s and bbcsnd_pitch.inc: the BBC's SOUND and ENVELOPE on the SID, included by main.s and data.inc
+$(B)/main.o: src/main.s src/gfx.s src/c64.s src/c64.inc src/render_c64.s src/data.inc $(RAD_C64)/bbcsnd.s $(RAD_C64)/bbcsnd_pitch.inc
 	@mkdir -p $(B)
-	$(CA65) -g -I src -o $@ $<
+	$(CA65) -g -I src -I $(RAD_C64) -o $@ $<
 # rad-tools c64/timing.s: PAL / NTSC detection and the 50 Hz pacing
 $(B)/timing.o: $(RAD_TOOLS)/c64/timing.s
 	@mkdir -p $(B)

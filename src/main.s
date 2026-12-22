@@ -81,7 +81,12 @@ ptime:  .res 3
 .segment "CODE"
 
 .include "gfx.s"
-.include "snd.s"
+.include "bbcsnd.s"            ; rad-tools c64/: SOUND and ENVELOPE on the SID
+.segment "RODATA"
+snd_envtab:                    ; the listing's ENVELOPE lines (3700, 3710)
+        BBC_ENVELOPE 1,1,0,0,0,0,0,0,90,-1,-2,-3,97,97
+        BBC_ENVELOPE 2,133,8,4,8,3,1,1,126,0,0,-10,126,0
+.segment "CODE"
 .include "c64.s"
 
 ; ---- macros --------------------------------------------------------------------------------
